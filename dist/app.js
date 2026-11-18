@@ -623,10 +623,10 @@ const ledSeat=cyl(.0031,.00055,supplyRubber,.031,-.006,.056,powerBlock,20);ledSe
 const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x174b24}),.031,-.006,.0564,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
 // Side gland and tapered ribbed strain relief overlap the existing black cable.
 const gland=cyl(.006,.0038,supplyRubber,.073,-.006,0,powerBlock,18);gland.rotation.z=-Math.PI/2;
-const boot=new T.Mesh(new T.CylinderGeometry(.0027,.0055,.031,18),supplyRubber);
+const boot=new T.Mesh(new T.CylinderGeometry(.0027,.0037,.031,18),supplyRubber);
 boot.rotation.z=-Math.PI/2;boot.position.set(.088,-.006,0);powerBlock.add(boot);
 for(let j=0;j<6;j++){
- const rib=cyl(.0052-j*.00043,.0014,supplyRubber,.077+j*.004,-.006,0,powerBlock,18);
+ const rib=cyl(.0063-j*.0005,.0014,supplyRubber,.077+j*.004,-.006,0,powerBlock,18);
  rib.rotation.z=-Math.PI/2;
 }
 const wireMaterials=[new T.MeshStandardMaterial({color:0x202428,roughness:.78}),new T.MeshStandardMaterial({color:0xc6382b,roughness:.72}),new T.MeshStandardMaterial({color:0x27804a,roughness:.74})];
