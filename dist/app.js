@@ -593,12 +593,12 @@ const supplyInk=new T.MeshBasicMaterial({color:0xb7bdbd});
 const supplyScrew=new T.MeshStandardMaterial({color:0x5b5d5d,metalness:.32,roughness:.67});
 const supplyRubber=new T.MeshStandardMaterial({color:0x101213,roughness:.97});
 // The moulded 145 × 105 × 50 mm enclosure sits on four short rubber feet.
-roundedPart(.145,.025,.105,.007,supplyCase,0,-.0125,-.0525,powerBlock);
-roundedPart(.145,.025,.105,.007,supplyCase,0,.0125,-.0525,powerBlock);
-box(.143,.00055,.0005,supplySeam,0,0,.0538,powerBlock);
-box(.0005,.00055,.104,supplySeam,-.0725,0,0,powerBlock);
-box(.0005,.00055,.104,supplySeam,.0725,0,0,powerBlock);
-box(.143,.00055,.0005,supplySeam,0,0,-.0538,powerBlock);
+roundedPart(.1448,.030,.1048,.007,supplyCase,0,-.010,-.0524,powerBlock);
+roundedPart(.145,.022,.105,.007,supplyCase,0,.014,-.0525,powerBlock);
+box(.143,.00035,.0005,supplySeam,0,.004,.0538,powerBlock);
+box(.0005,.00035,.104,supplySeam,-.0725,.004,0,powerBlock);
+box(.0005,.00035,.104,supplySeam,.0725,.004,0,powerBlock);
+box(.143,.00035,.0005,supplySeam,0,.004,-.0538,powerBlock);
 for(const x of [-.058,.058])for(const z of [-.043,.043])cyl(.005,.005,supplyRubber,x,-.0285,z,powerBlock,18);
 // The paired shallow vent recesses and four screw heads occupy the upper lid.
 for(const x of [-.039,.039])for(let j=0;j<5;j++){
@@ -614,8 +614,8 @@ for(const x of [-.062,.062])for(const z of [-.043,.043]){
 roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.006,.0535,powerBlock);
 const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x-.009,p.y-.006,.0555));
 powerBlock.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
-faceText('Блок питания',.060,.009,-.029,.002,.056,36,'#252729','#c8cdcc',powerBlock);
-faceText('12 В',.031,.012,-.020,-.012,.056,74,'#252729','#c8cdcc',powerBlock);
+faceText('Блок питания',.055,.008,-.029,.0015,.056,34,'#252729','#c8cdcc',powerBlock);
+faceText('12 В',.028,.011,-.020,-.012,.056,68,'#252729','#c8cdcc',powerBlock);
 box(.011,.0007,.0002,supplyInk,-.044,-.010,.0562,powerBlock);
 for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.014,.0562,powerBlock);
 box(.00045,.019,.00025,supplyInk,.008,-.006,.0561,powerBlock);
