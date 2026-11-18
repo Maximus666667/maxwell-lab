@@ -685,7 +685,7 @@ function syncCables(){
   for(let k=1;k<=12;k++)pts.push(lead.getPoint(k/12));
   pts.push(new T.Vector3(outer-.06,.847,front),new T.Vector3(outer,.847,front-.06));
   if(name==='power'){
-   pts.push(new T.Vector3(outer,.847,-.23),new T.Vector3(.984,.864,-.25));
+   pts.push(new T.Vector3(outer,.847,-.17),new T.Vector3(1.005,.850,-.225),new T.Vector3(.995,.860,-.25),new T.Vector3(.984,.864,-.25));
   }else{
    pts.push(new T.Vector3(outer,.847,rear+.07),new T.Vector3(outer-.07,.847,rear),new T.Vector3(lane+.10,.847,rear),new T.Vector3(lane,.847,rear+.06),new T.Vector3(lane,.847,-.22),new T.Vector3(lane,.92,-.055));
    if(name==='start')pts.push(new T.Vector3(lane,1.90,-.055),new T.Vector3(.015,1.965,-.055),new T.Vector3(cx,1.965,-.055),new T.Vector3(cx,1.89,-.034));
@@ -707,7 +707,16 @@ function syncCables(){
     for(let k=1;k<=10;k++)pts.push(socketBend.getPoint(k/10));
    }
   }
-  const curve=new T.CatmullRomCurve3(pts,false,'centripetal');const mesh=new T.Mesh(new T.TubeGeometry(curve,150,.0025,6,false),wireMaterials[i]);mesh.castShadow=true;scene.add(mesh);cableMeshes[name]=mesh;
+  const curve=new T.CatmullRomCurve3(pts,false,'centripetal');
+  // Keep the complete DC lead above the tabletop, including spline overshoot.
+  const cableCurve=name==='power'?new class extends T.Curve{
+   getPoint(t,target=new T.Vector3()){
+    curve.getPoint(t,target);
+    target.y=Math.max(target.y,.8465); // table top .8425 + cable radius .0025 + clearance
+    return target;
+   }
+  }():curve;
+  const mesh=new T.Mesh(new T.TubeGeometry(cableCurve,150,.0025,6,false),wireMaterials[i]);mesh.castShadow=true;scene.add(mesh);cableMeshes[name]=mesh;
  }
 }
 for(const y of [1.12,1.78])box(.07,.012,.025,metal,-.60,y,.005);
