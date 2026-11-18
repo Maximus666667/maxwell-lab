@@ -688,13 +688,13 @@ function syncCables(){
   for(let k=1;k<=12;k++)pts.push(lead.getPoint(k/12));
   pts.push(new T.Vector3(outer-.06,.847,front),new T.Vector3(outer,.847,front-.06));
   if(name==='power'){
-   const tableBend=new T.Vector3(outer,.847,-.17);
+   const tableBend=new T.Vector3(outer,.847,-.10);
    const bootEnd=new T.Vector3(.984,.864,-.25);
    pts.push(tableBend);
    // The lead approaches the boot along its axis and settles onto the table
    // with a broad bend whose ends have no abrupt change of direction.
    const supplyLead=new T.CubicBezierCurve3(tableBend,
-    new T.Vector3(outer,.847,-.275),
+    new T.Vector3(1.04,.847,-.17),
     new T.Vector3(1.055,.864,-.25),bootEnd);
    for(let k=1;k<=18;k++)pts.push(supplyLead.getPoint(k/18));
   }else{
