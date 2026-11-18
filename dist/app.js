@@ -616,7 +616,7 @@ const supplyPanelLift=.0055;
 roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.0045+supplyPanelLift,.0535,powerBlock);
 const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x-.009,p.y-.0045+supplyPanelLift,.0555));
 powerBlock.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
-faceText('Блок питания',.053,.0075,-.0285,.0045+supplyPanelLift,.056,31,'#252729','#c8cdcc',powerBlock,'600');
+faceText('Блок питания',.053,.0075,-.0285,.0025+supplyPanelLift,.056,31,'#252729','#c8cdcc',powerBlock,'600');
 faceText('12 V',.031,.011,-.020,-.0055+supplyPanelLift,.056,70,'#252729','#c8cdcc',powerBlock,'600');
 box(.011,.0007,.0002,supplyInk,-.044,-.0035+supplyPanelLift,.0562,powerBlock);
 for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.0075+supplyPanelLift,.0562,powerBlock);
