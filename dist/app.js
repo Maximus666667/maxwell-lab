@@ -488,26 +488,37 @@ for(const [index,name] of ['power','start','sensor'].entries()){
  let socket;
  if(index===0){
   // A recessed 5.5 × 2.1 mm DC inlet in a compact square plastic housing.
-  const dcShape=roundedShape(.020,.020,.002),hole=new T.Path();
-  hole.absarc(0,0,.00615,0,Math.PI*2,true);dcShape.holes.push(hole);
-  socket=new T.Mesh(new T.ExtrudeGeometry(dcShape,{depth:.0014,bevelEnabled:true,bevelSize:.00035,bevelThickness:.00035,bevelSegments:2,curveSegments:12}),rubber);
-  socket.position.set(x,y,.1048);meter.add(socket);
-  const inset=cyl(.006,.0005,ventBlack,x,y,.0967,meter,32);inset.rotation.x=Math.PI/2;
-  const outer=new T.Mesh(new T.TorusGeometry(.00575,.00028,6,32),socketBlack);outer.position.set(x,y,.1061);meter.add(outer);
-  const wellWall=new T.Mesh(new T.CylinderGeometry(.0058,.0058,.0085,32,1,true),new T.MeshStandardMaterial({color:0x111717,metalness:.12,roughness:.7,side:T.DoubleSide}));
-  wellWall.rotation.x=Math.PI/2;wellWall.position.set(x,y,.1012);meter.add(wellWall);
-  const throat=new T.Mesh(new T.RingGeometry(.00335,.0058,32),ventBlack);throat.position.set(x,y,.099);meter.add(throat);
-  const contactWall=new T.Mesh(new T.CylinderGeometry(.00335,.00335,.002,28,1,true),socketContact);
-  contactWall.rotation.x=Math.PI/2;contactWall.position.set(x,y,.098);meter.add(contactWall);
-  const centerPin=cyl(.001,.0075,plugMetal,x,y,.10075,meter,18);centerPin.rotation.x=Math.PI/2;
-  const pinTip=new T.Mesh(new T.SphereGeometry(.001,12,8),plugMetal);pinTip.position.set(x,y,.1045);meter.add(pinTip);
-  // Curved spring contact on the lower inside wall, clear of the barrel bore.
-  const leafProfile=[[-.00320,.0974],[-.00316,.0992],[-.00305,.1014],[-.00293,.1035],[-.00303,.1050]];
-  const leafVertices=[],leafIndices=[];
-  for(const [dy,z] of leafProfile)leafVertices.push(x-.00155,y+dy,z,x+.00155,y+dy,z);
-  for(let j=0;j<leafProfile.length-1;j++)leafIndices.push(2*j,2*j+1,2*j+2,2*j+1,2*j+3,2*j+2);
-  const leafGeometry=new T.BufferGeometry();leafGeometry.setAttribute('position',new T.Float32BufferAttribute(leafVertices,3));leafGeometry.setIndex(leafIndices);leafGeometry.computeVertexNormals();
-  meter.add(new T.Mesh(leafGeometry,new T.MeshStandardMaterial({color:0xc7c9bc,metalness:.82,roughness:.22,side:T.DoubleSide})));
+  const dcShape=roundedShape(.020,.020,.0022),hole=new T.Path();
+  hole.absarc(0,0,.00605,0,Math.PI*2,true);dcShape.holes.push(hole);
+  socket=new T.Mesh(new T.ExtrudeGeometry(dcShape,{depth:.00165,bevelEnabled:true,bevelSize:.00035,bevelThickness:.00035,bevelSegments:2,curveSegments:28}),rubber);
+  socket.position.set(x,y,.1043);socket.castShadow=true;socket.receiveShadow=true;meter.add(socket);
+  const edgeShape=roundedShape(.0207,.0207,.00245),edgeHole=new T.Path();
+  edgeHole.absarc(0,0,.00615,0,Math.PI*2,true);edgeShape.holes.push(edgeHole);
+  const housingEdge=new T.Mesh(new T.ShapeGeometry(edgeShape),socketBlack);
+  housingEdge.position.set(x,y,.10415);meter.add(housingEdge);
+  // The inside is a tapered cup, open at the face, with a dark back wall.
+  const cupProfile=[[0,.0962],[.0044,.0962],[.0049,.0974],[.0051,.0996],[.00555,.1030],[.00605,.10585]];
+  const cup=new T.Mesh(new T.LatheGeometry(cupProfile.map(([r,z])=>new T.Vector2(r,z-.0962)),40),new T.MeshStandardMaterial({color:0x0b0d0d,metalness:.08,roughness:.7,side:T.DoubleSide}));
+  cup.rotation.x=Math.PI/2;cup.position.set(x,y,.0962);cup.receiveShadow=true;meter.add(cup);
+  const innerRim=new T.Mesh(new T.TorusGeometry(.00594,.00022,8,40),socketBlack);
+  innerRim.position.set(x,y,.10585);meter.add(innerRim);
+  const innerContact=new T.Mesh(new T.CylinderGeometry(.00515,.00515,.002,40,1,true),new T.MeshStandardMaterial({color:0x474944,metalness:.68,roughness:.36,side:T.DoubleSide}));
+  innerContact.rotation.x=Math.PI/2;innerContact.position.set(x,y,.0982);meter.add(innerContact);
+  // The centre pin rises from the back; the small rounded end remains visible.
+  const centerPin=cyl(.00103,.0088,plugMetal,x,y+.00155,.1003,meter,24);centerPin.rotation.x=Math.PI/2;
+  const pinTip=new T.Mesh(new T.SphereGeometry(.00103,16,12),plugMetal);pinTip.position.set(x,y+.00155,.1047);meter.add(pinTip);
+  // Formed spring leaf: a bright curved lower contact and its upturned left tab.
+  const springMetal=new T.MeshStandardMaterial({color:0xc5c6bb,metalness:.83,roughness:.23,side:T.DoubleSide});
+  const leafVerts=[],leafFaces=[],steps=20;
+  for(let j=0;j<=steps;j++){
+   const a=Math.PI+(Math.PI*j/steps),r=.00465,z=.1014+Math.sin(Math.PI*j/steps)*.0007;
+   for(const radius of [r-.00062,r+.00062])leafVerts.push(x+Math.cos(a)*radius,y+Math.sin(a)*radius,z);
+   if(j<steps)leafFaces.push(j*2,j*2+1,j*2+2,j*2+1,j*2+3,j*2+2);
+  }
+  const springGeometry=new T.BufferGeometry();springGeometry.setAttribute('position',new T.Float32BufferAttribute(leafVerts,3));springGeometry.setIndex(leafFaces);springGeometry.computeVertexNormals();
+  meter.add(new T.Mesh(springGeometry,springMetal));
+  const tabCurve=new T.CatmullRomCurve3([new T.Vector3(x-.0046,y-.0001,.1012),new T.Vector3(x-.0048,y-.002,.1017),new T.Vector3(x-.0045,y-.0035,.1029),new T.Vector3(x-.0040,y-.0041,.1037)]);
+  meter.add(new T.Mesh(new T.TubeGeometry(tabCurve,12,.00046,6,false),springMetal));
  }else{
   const mounting=cyl(.013,.006,rubber,x,y,.106,meter,24);mounting.rotation.x=Math.PI/2;
   const well=cyl(.0088,.001,ventBlack,x,y,.1085,meter,24);well.rotation.x=Math.PI/2;
@@ -518,24 +529,25 @@ for(const [index,name] of ['power','start','sensor'].entries()){
  const plug=new T.Group();plug.position.set(x,y,.1175);meter.add(plug);
  if(index===0){
   const innerMetal=new T.MeshStandardMaterial({color:0x58605e,metalness:.55,roughness:.44,side:T.DoubleSide});
-  for(const [radius,material] of [[.00275,plugMetal],[.00112,innerMetal]]){
-   const tube=new T.Mesh(new T.CylinderGeometry(radius,radius,.014,32,1,true),material);
-   tube.rotation.x=Math.PI/2;tube.position.z=-.013;plug.add(tube);
-  }
-  const barrelLip=new T.Mesh(new T.RingGeometry(.00112,.00275,24),plugMetal);
-  barrelLip.position.z=-.020;barrelLip.rotation.y=Math.PI;plug.add(barrelLip);
-  const mouth=new T.Mesh(new T.TorusGeometry(.00262,.00031,8,32),rubber);
-  mouth.position.z=-.02025;plug.add(mouth);
+  const barrelProfile=[new T.Vector2(.00112,-.0225),new T.Vector2(.00112,-.006),new T.Vector2(.00275,-.006),new T.Vector2(.00275,-.0225)];
+  const barrel=new T.Mesh(new T.LatheGeometry(barrelProfile,40),plugMetal);
+  barrel.rotation.x=Math.PI/2;plug.add(barrel);
+  const innerBore=new T.Mesh(new T.CylinderGeometry(.00112,.00112,.0165,32,1,true),innerMetal);
+  innerBore.rotation.x=Math.PI/2;innerBore.position.z=-.01425;plug.add(innerBore);
+  const barrelLip=new T.Mesh(new T.RingGeometry(.00112,.00275,32),plugMetal);
+  barrelLip.position.z=-.0225;barrelLip.rotation.y=Math.PI;plug.add(barrelLip);
+  const mouth=new T.Mesh(new T.TorusGeometry(.00260,.00024,8,40),rubber);
+  mouth.position.z=-.02265;plug.add(mouth);
   const neck=cyl(.0035,.007,plastic,0,0,-.0045,plug,20);neck.rotation.x=Math.PI/2;
-  roundedPart(.014,.013,.025,.004,plastic,0,0,-.005,plug);
-  for(let j=0;j<8;j++)roundedPart(.015+j*.0005,.013+j*.00034,.0013,.004,plastic,0,0,-.004+j*.0032,plug);
-  roundedPart(.020,.016,.017,.003,plastic,0,0,.019,plug);
-  const polarity=faceText('−   +',.014,.005,0,.0093,.025,28,'#25282b','#9ca29d',plug);
+  roundedPart(.014,.013,.0195,.004,plastic,0,0,-.005,plug);
+  for(let j=0;j<7;j++)roundedPart(.0145+j*.00056,.013+j*.00042,.00135,.004,plastic,0,0,-.004+j*.0027,plug);
+  roundedPart(.020,.016,.016,.003,plastic,0,0,.0135,plug);
+  const polarity=faceText('−   +',.014,.005,0,.0093,.0215,28,'#25282b','#9ca29d',plug);
   polarity.rotation.x=-Math.PI/2;
-  const flexCore=new T.Mesh(new T.CylinderGeometry(.0037,.006,.020,20),plastic);
-  flexCore.rotation.x=Math.PI/2;flexCore.position.z=.045;plug.add(flexCore);
+  const flexCore=new T.Mesh(new T.CylinderGeometry(.0037,.006,.019,20),plastic);
+  flexCore.rotation.x=Math.PI/2;flexCore.position.z=.0405;plug.add(flexCore);
   for(let j=0;j<6;j++){
-   const relief=cyl(.0065-j*.00048,.0016,plastic,0,0,.037+j*.0034,plug,20);
+   const relief=cyl(.0064-j*.00048,.0018,plastic,0,0,.031+j*.00345,plug,20);
    relief.rotation.x=Math.PI/2;
   }
  }else{
@@ -554,8 +566,8 @@ for(const [index,name] of ['power','start','sensor'].entries()){
   faceText('ПИТАНИЕ',.061,.009,-.074,-.031,.111,36);
   faceText('12 В',.060,.010,-.080,-.044,.111,42);
   // Font-independent DC marking, silk-screened level with the 12 V label.
-  box(.009,.0007,.0002,fineRule,-.060,-.0415,.1058,meter);
-  for(const sx of [-.063,-.060,-.057])box(.002,.0008,.0002,fineRule,sx,-.0465,.1058,meter);
+  box(.0128,.0010,.0002,fineRule,-.0552,-.0414,.1058,meter);
+  for(const sx of [-.0595,-.0552,-.0509])box(.0037,.0010,.0002,fineRule,sx,-.0467,.1058,meter);
  }
  else faceText(index===1?'СТАРТ':'ДАТЧИК',index===1?.053:.050,.011,index===1?.030:.133,-.036,.111,36);
  pick(socket,'Гнездо '+name+' · поднесите соответствующий штекер',()=>{if(!connected[name])status('Поднесите к гнезду соответствующий штекер.');});
@@ -599,7 +611,7 @@ function syncCables(){
   meter.updateMatrixWorld(true);
   // The cable starts inside the last strain-relief ring, so there is no gap
   // between the separate tube mesh and the rigid plug assembly.
-  const p=plug.localToWorld(new T.Vector3(0,0,name==='power'?.055:.042));
+  const p=plug.localToWorld(new T.Vector3(0,0,name==='power'?.050:.042));
   // Each lead leaves the front face, settles onto the table and follows its own lane.
   // The return runs stay beyond the right side and rear of the instrument housing.
   const front=Math.max(.34+i*.045,p.z+.055),outer=.99+i*.055,rear=-.35-i*.025,lane=.065+i*.018;
