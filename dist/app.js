@@ -655,6 +655,49 @@ for(let j=0;j<6;j++){
  const rib=cyl(.0063-j*.0005,.0014,supplyRubber,.077+j*.004,-.006,0,powerBlock,18);
  rib.rotation.z=-Math.PI/2;
 }
+// Fixed 230 V lead: the rear IEC C7 moulding and wall plug stay inserted.
+const mainsPlastic=new T.MeshStandardMaterial({color:0x17191a,roughness:.88});
+const mainsCableMat=new T.MeshStandardMaterial({color:0x202224,roughness:.82});
+const mainsMetal=new T.MeshStandardMaterial({color:0x515455,metalness:.35,roughness:.62});
+const iec=new T.Group();iec.position.set(.855,.864,-.303);iec.rotation.y=Math.PI;scene.add(iec);
+roundedPart(.038,.024,.002,.003,mainsPlastic,0,0,0,iec);
+for(const x of [-.016,.016]){
+ const screw=cyl(.0016,.0006,mainsMetal,x,0,.0024,iec,12);screw.rotation.x=Math.PI/2;
+ box(.0018,.00025,.00025,supplySeam,x,0,.0029,iec);
+}
+roundedPart(.028,.017,.022,.005,mainsPlastic,0,0,.002,iec);
+for(let j=0;j<7;j++)box(.016,.0005,.001,mainsPlastic,0,.0092,.005+j*.0021,iec);
+const iecBoot=new T.Mesh(new T.CylinderGeometry(.0036,.0065,.023,20),mainsPlastic);
+iecBoot.rotation.x=Math.PI/2;iecBoot.position.z=.035;iec.add(iecBoot);
+for(let j=0;j<5;j++){
+ const rib=cyl(.0067-j*.00057,.0015,mainsPlastic,0,0,.027+j*.004,iec,20);
+ rib.rotation.x=Math.PI/2;
+}
+const mainsPlug=new T.Group();mainsPlug.position.set(3.994,.67,-.72);mainsPlug.rotation.y=-Math.PI/2;scene.add(mainsPlug);
+const plugNose=cyl(.018,.012,mainsPlastic,0,0,.037,mainsPlug,32);plugNose.rotation.x=Math.PI/2;
+roundedPart(.031,.024,.036,.008,mainsPlastic,0,0,.042,mainsPlug);
+for(let j=0;j<5;j++)box(.014,.0005,.001,mainsPlastic,0,.0125,.049+j*.0038,mainsPlug);
+const mainsPlugBoot=new T.Mesh(new T.CylinderGeometry(.0037,.0065,.021,20),mainsPlastic);
+mainsPlugBoot.rotation.x=Math.PI/2;mainsPlugBoot.position.z=.087;mainsPlug.add(mainsPlugBoot);
+for(let j=0;j<4;j++){
+ const rib=cyl(.0065-j*.00065,.0014,mainsPlastic,0,0,.078+j*.004,mainsPlug,20);
+ rib.rotation.x=Math.PI/2;
+}
+const mainsRun=new T.CurvePath();
+mainsRun.add(new T.CubicBezierCurve3(
+ new T.Vector3(.855,.864,-.350),new T.Vector3(.855,.855,-.414),
+ new T.Vector3(1.11,.846,-.415),new T.Vector3(1.181,.846,-.415)));
+mainsRun.add(new T.CubicBezierCurve3(
+ new T.Vector3(1.181,.846,-.415),new T.Vector3(1.27,.846,-.415),
+ new T.Vector3(1.23,-.004,-.49),new T.Vector3(1.28,-.004,-.49)));
+mainsRun.add(new T.CubicBezierCurve3(
+ new T.Vector3(1.28,-.004,-.49),new T.Vector3(1.85,-.004,-.55),
+ new T.Vector3(2.95,-.004,-.72),new T.Vector3(3.60,-.004,-.72)));
+mainsRun.add(new T.CubicBezierCurve3(
+ new T.Vector3(3.60,-.004,-.72),new T.Vector3(3.84,-.004,-.72),
+ new T.Vector3(3.80,.67,-.72),new T.Vector3(3.897,.67,-.72)));
+const mainsWire=new T.Mesh(new T.TubeGeometry(mainsRun,320,.0035,10,false),mainsCableMat);
+mainsWire.castShadow=true;scene.add(mainsWire);
 const wireMaterials=[new T.MeshStandardMaterial({color:0x202428,roughness:.78}),new T.MeshStandardMaterial({color:0xc6382b,roughness:.72}),new T.MeshStandardMaterial({color:0x27804a,roughness:.74})];
 function setPlugStateTarget(name){
  const index=['power','start','sensor'].indexOf(name),p=plugTargets[name];
