@@ -484,7 +484,7 @@ panelOutline(.322,.044,.007,0,-.033,.090);
 faceText('ПОДКЛЮЧЕНИЯ',.094,.010,0,-.011,.111,30);
 const cableMeshes={},plugObjects={},plugTargets={},plugRests={},plugPhases={};let plugDrag=null,spareDrag=null;
 const socketXs=[-.121,-.022,.084],socketY=-.037;
-const powerDockZ=.1128;
+const powerDockZ=.1144;
 const socketBlack=new T.MeshStandardMaterial({color:0x25292a,metalness:.28,roughness:.42});
 const socketContact=new T.MeshStandardMaterial({color:0xa18b69,metalness:.72,roughness:.32});
 for(const [index,name] of ['power','start','sensor'].entries()){
@@ -501,6 +501,11 @@ for(const [index,name] of ['power','start','sensor'].entries()){
   const framePath=roundedShape(.0135,.0135,.00145).getPoints(48).map(p=>new T.Vector3(x+p.x,y+p.y,.10695));
   const frame=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(framePath,true),framePath.length,.00016,5,true),socketBlack);
   meter.add(frame);
+  // The narrow moulded collar projects 1.6 mm beyond the square housing.
+  // Its bore clears the plug's plastic neck while leaving the barrel seated inside.
+  const lipProfile=[[.0037,.1061],[.00475,.1061],[.00475,.10745],[.00455,.1077],[.0038,.1077],[.0037,.10745]];
+  const lip=new T.Mesh(new T.LatheGeometry(lipProfile.map(([r,z])=>new T.Vector2(r,z-.1061)),48),housingMat);
+  lip.rotation.x=Math.PI/2;lip.position.set(x,y,.1061);lip.castShadow=true;meter.add(lip);
   // A flared entry leads to a 5.72 mm bore around the 5.5 mm plug barrel.
   const cupProfile=[[0,.0898],[.00286,.0898],[.00286,.0987],[.00310,.0990],[.00310,.1036],[.0035,.1049],[.0048,.1061]];
   const cup=new T.Mesh(new T.LatheGeometry(cupProfile.map(([r,z])=>new T.Vector2(r,z-.0898)),48),new T.MeshStandardMaterial({color:0x090a0a,metalness:0,roughness:.95,side:T.DoubleSide}));
