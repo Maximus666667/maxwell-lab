@@ -94,6 +94,27 @@ box(.045,.045,8,cream,-3.92,.10,1);
 box(.045,.045,3.80,cream,3.92,.10,-1.2);
 box(.045,.045,.88,cream,3.92,.10,2.66);
 box(.045,.045,1.9,cream,3.92,.10,4.05);
+// One surface-mounted socket on the right wall, left of the classroom door.
+const outlet=new T.Group();outlet.position.set(3.994,.67,-.72);outlet.rotation.y=-Math.PI/2;scene.add(outlet);
+const outletShell=new T.MeshStandardMaterial({color:0xf0f0eb,roughness:.78});
+const outletFace=new T.MeshStandardMaterial({color:0xf8f8f4,roughness:.72});
+const outletRecess=new T.MeshStandardMaterial({color:0xd9dbd7,roughness:.88});
+const outletContact=new T.MeshStandardMaterial({color:0xb29446,metalness:.55,roughness:.45});
+const outletDark=new T.MeshStandardMaterial({color:0x4c504e,roughness:.96});
+const outletBody=new T.Mesh(new T.ExtrudeGeometry(roundedShape(.092,.092,.012),{depth:.035,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0015,bevelSegments:3,curveSegments:8}),outletShell);
+outlet.add(outletBody);outletBody.castShadow=true;
+const outletPlateShape=roundedShape(.084,.084,.009),outletOpening=new T.Path();
+outletOpening.absarc(0,0,.031,0,Math.PI*2,true);outletPlateShape.holes.push(outletOpening);
+const outletPlate=new T.Mesh(new T.ExtrudeGeometry(outletPlateShape,{depth:.002,bevelEnabled:false,curveSegments:32}),outletFace);
+outletPlate.position.z=.0355;outlet.add(outletPlate);
+const outletWell=new T.Mesh(new T.CircleGeometry(.0305,48),outletRecess);outletWell.position.z=.028;outlet.add(outletWell);
+const outletRim=new T.Mesh(new T.RingGeometry(.029,.031,48),outletRecess);outletRim.position.z=.0378;outlet.add(outletRim);
+for(const x of [-.012,.012]){
+ const hole=new T.Mesh(new T.CircleGeometry(.0043,24),outletDark);hole.position.set(x,0,.0285);outlet.add(hole);
+}
+const outletScrew=new T.Mesh(new T.CircleGeometry(.0027,20),new T.MeshStandardMaterial({color:0x929795,metalness:.45,roughness:.55}));
+outletScrew.position.set(0,0,.0288);outlet.add(outletScrew);
+for(const y of [-.027,.027])box(.011,.003,.002,outletContact,0,y,.032,outlet);
 // All scenery stays beyond the exterior face of the window wall (x < -4).
 // One generated sky texture gives both renderers a horizon without image files.
 const skyCanvas=document.createElement('canvas');skyCanvas.width=128;skyCanvas.height=256;
