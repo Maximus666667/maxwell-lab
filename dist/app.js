@@ -593,12 +593,13 @@ const supplyInk=new T.MeshBasicMaterial({color:0xb7bdbd});
 const supplyScrew=new T.MeshStandardMaterial({color:0x5b5d5d,metalness:.32,roughness:.67});
 const supplyRubber=new T.MeshStandardMaterial({color:0x101213,roughness:.97});
 // The moulded 145 × 105 × 50 mm enclosure sits on four short rubber feet.
-roundedPart(.1448,.030,.1048,.007,supplyCase,0,-.010,-.0524,powerBlock);
-roundedPart(.145,.022,.105,.007,supplyCase,0,.014,-.0525,powerBlock);
-box(.143,.00035,.0005,supplySeam,0,.004,.0538,powerBlock);
-box(.0005,.00035,.104,supplySeam,-.0725,.004,0,powerBlock);
-box(.0005,.00035,.104,supplySeam,.0725,.004,0,powerBlock);
-box(.143,.00035,.0005,supplySeam,0,.004,-.0538,powerBlock);
+// One uninterrupted outer skin prevents the two lid bevels from opening a dark gap.
+roundedPart(.145,.050,.105,.007,supplyCase,0,0,-.0525,powerBlock);
+// The mould joint remains a fine, level line around the original split height.
+box(.1472,.00028,.00018,supplySeam,0,.004,.0536,powerBlock);
+box(.00018,.00028,.1072,supplySeam,-.0736,.004,0,powerBlock);
+box(.00018,.00028,.1072,supplySeam,.0736,.004,0,powerBlock);
+box(.1472,.00028,.00018,supplySeam,0,.004,-.0536,powerBlock);
 for(const x of [-.058,.058])for(const z of [-.043,.043])cyl(.005,.005,supplyRubber,x,-.0285,z,powerBlock,18);
 // The paired shallow vent recesses and four screw heads occupy the upper lid.
 for(const x of [-.039,.039])for(let j=0;j<5;j++){
