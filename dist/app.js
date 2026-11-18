@@ -679,7 +679,7 @@ for(const y of [1.12,1.78])box(.07,.012,.025,metal,-.60,y,.005);
 const plate=label('ПАСПОРТ КОЛЕСА\nm = 0,400 кг   r = 4,00 мм\nR = 65 мм   g = 9,81 м/с²',.37,.14,-.77,.8478,.35,scene,'#f4efdb','#364c3c',26);plate.rotation.x=-Math.PI/2;pick(plate,'Паспорт · характеристики установки',()=>openHelp('Паспорт'));
 const spareGroups=[];
 for(let k=0;k<3;k++){
- const stand=new T.Group();stand.position.set(.19+k*.17,.945,-.25);scene.add(stand);
+ const stand=new T.Group();stand.position.set(.27+k*.17,.945,-.185);scene.add(stand);
  box(.14,.014,.30,dark,0,-.096,0,stand);
  for(const z of [-.105,.105]){box(.025,.075,.025,metal,0,-.055,z,stand);box(.032,.013,.030,dark,0,-.011,z,stand);}
  const spare=new T.Group();stand.add(spare);makeRotor(spare,k);spare.visible=k!==wi;
