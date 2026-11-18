@@ -592,41 +592,41 @@ const supplyFace=new T.MeshStandardMaterial({color:0x252729,metalness:.04,roughn
 const supplyInk=new T.MeshBasicMaterial({color:0xb7bdbd});
 const supplyScrew=new T.MeshStandardMaterial({color:0x5b5d5d,metalness:.32,roughness:.67});
 const supplyRubber=new T.MeshStandardMaterial({color:0x101213,roughness:.97});
-// Two rounded mouldings meet at a fine, continuous horizontal case seam.
-roundedPart(.13,.022,.09,.006,supplyCase,0,-.011,-.045,powerBlock);
-roundedPart(.13,.022,.09,.006,supplyCase,0,.011,-.045,powerBlock);
-box(.129,.00065,.0005,supplySeam,0,0,.0463,powerBlock);
-box(.0005,.00065,.089,supplySeam,-.065,0,0,powerBlock);
-box(.0005,.00065,.089,supplySeam,.065,0,0,powerBlock);
-box(.129,.00065,.0005,supplySeam,0,0,-.0463,powerBlock);
-for(const x of [-.051,.051])for(const z of [-.033,.033])cyl(.005,.006,supplyRubber,x,-.0245,z,powerBlock,18);
+// The moulded 145 × 105 × 50 mm enclosure sits on four short rubber feet.
+roundedPart(.145,.025,.105,.007,supplyCase,0,-.0125,-.0525,powerBlock);
+roundedPart(.145,.025,.105,.007,supplyCase,0,.0125,-.0525,powerBlock);
+box(.143,.00055,.0005,supplySeam,0,0,.0538,powerBlock);
+box(.0005,.00055,.104,supplySeam,-.0725,0,0,powerBlock);
+box(.0005,.00055,.104,supplySeam,.0725,0,0,powerBlock);
+box(.143,.00055,.0005,supplySeam,0,0,-.0538,powerBlock);
+for(const x of [-.058,.058])for(const z of [-.043,.043])cyl(.005,.005,supplyRubber,x,-.0285,z,powerBlock,18);
 // The paired shallow vent recesses and four screw heads occupy the upper lid.
-for(const x of [-.034,.034])for(let j=0;j<5;j++){
- const slot=new T.Mesh(new T.ExtrudeGeometry(roundedShape(.025,.00145,.0007),{depth:.00025,bevelEnabled:false,curveSegments:8}),supplySeam);
- slot.rotation.x=-Math.PI/2;slot.position.set(x,.0231,-.024+j*.005);powerBlock.add(slot);
+for(const x of [-.039,.039])for(let j=0;j<5;j++){
+ const slot=new T.Mesh(new T.ExtrudeGeometry(roundedShape(.027,.0015,.0007),{depth:.00025,bevelEnabled:false,curveSegments:8}),supplySeam);
+ slot.rotation.x=-Math.PI/2;slot.position.set(x,.0261,-.029+j*.0055);powerBlock.add(slot);
 }
-for(const x of [-.054,.054])for(const z of [-.035,.035]){
- cyl(.0033,.0005,supplyScrew,x,.023,z,powerBlock,16);
- box(.0036,.00018,.00045,supplySeam,x,.02336,z,powerBlock);
- box(.00045,.00018,.0036,supplySeam,x,.02336,z,powerBlock);
+for(const x of [-.062,.062])for(const z of [-.043,.043]){
+ cyl(.0033,.0005,supplyScrew,x,.026,z,powerBlock,16);
+ box(.0036,.00018,.00045,supplySeam,x,.02636,z,powerBlock);
+ box(.00045,.00018,.0036,supplySeam,x,.02636,z,powerBlock);
 }
 // Front badge, fine light border, DC symbol, divider and power indicator.
-roundedPart(.108,.027,.0008,.0035,supplyFace,0,-.002,.046,powerBlock);
-const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x,p.y-.002,.048));
+roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.006,.0535,powerBlock);
+const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x-.009,p.y-.006,.0555));
 powerBlock.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
-faceText('Блок питания',.052,.005,-.020,.006,.0485,26,'#252729','#c8cdcc',powerBlock);
-faceText('12 В',.031,.012,-.016,-.009,.0485,74,'#252729','#c8cdcc',powerBlock);
-box(.011,.0007,.0002,supplyInk,-.038,-.007,.0487,powerBlock);
-for(const x of [-.0416,-.038,-.0344])box(.0027,.0007,.0002,supplyInk,x,-.011,.0487,powerBlock);
-box(.00045,.019,.00025,supplyInk,.014,-.002,.0486,powerBlock);
-const ledSeat=cyl(.0031,.00055,supplyRubber,.033,-.002,.0485,powerBlock,20);ledSeat.rotation.x=Math.PI/2;
-const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x174b24}),.033,-.002,.0489,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
+faceText('Блок питания',.060,.009,-.029,.002,.056,36,'#252729','#c8cdcc',powerBlock);
+faceText('12 В',.031,.012,-.020,-.012,.056,74,'#252729','#c8cdcc',powerBlock);
+box(.011,.0007,.0002,supplyInk,-.044,-.010,.0562,powerBlock);
+for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.014,.0562,powerBlock);
+box(.00045,.019,.00025,supplyInk,.008,-.006,.0561,powerBlock);
+const ledSeat=cyl(.0031,.00055,supplyRubber,.031,-.006,.056,powerBlock,20);ledSeat.rotation.x=Math.PI/2;
+const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x174b24}),.031,-.006,.0564,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
 // Side gland and tapered ribbed strain relief overlap the existing black cable.
-const gland=cyl(.006,.0038,supplyRubber,.065,-.006,0,powerBlock,18);gland.rotation.z=-Math.PI/2;
-const boot=new T.Mesh(new T.CylinderGeometry(.0027,.0055,.024,18),supplyRubber);
-boot.rotation.z=-Math.PI/2;boot.position.set(.079,-.006,0);powerBlock.add(boot);
+const gland=cyl(.006,.0038,supplyRubber,.073,-.006,0,powerBlock,18);gland.rotation.z=-Math.PI/2;
+const boot=new T.Mesh(new T.CylinderGeometry(.0027,.0055,.031,18),supplyRubber);
+boot.rotation.z=-Math.PI/2;boot.position.set(.088,-.006,0);powerBlock.add(boot);
 for(let j=0;j<6;j++){
- const rib=cyl(.0052-j*.00043,.0014,supplyRubber,.070+j*.0033,-.006,0,powerBlock,18);
+ const rib=cyl(.0052-j*.00043,.0014,supplyRubber,.077+j*.004,-.006,0,powerBlock,18);
  rib.rotation.z=-Math.PI/2;
 }
 const wireMaterials=[new T.MeshStandardMaterial({color:0x202428,roughness:.78}),new T.MeshStandardMaterial({color:0xc6382b,roughness:.72}),new T.MeshStandardMaterial({color:0x27804a,roughness:.74})];
@@ -685,7 +685,7 @@ function syncCables(){
   for(let k=1;k<=12;k++)pts.push(lead.getPoint(k/12));
   pts.push(new T.Vector3(outer-.06,.847,front),new T.Vector3(outer,.847,front-.06));
   if(name==='power'){
-   pts.push(new T.Vector3(outer,.847,-.23),new T.Vector3(.972,.864,-.25));
+   pts.push(new T.Vector3(outer,.847,-.23),new T.Vector3(.984,.864,-.25));
   }else{
    pts.push(new T.Vector3(outer,.847,rear+.07),new T.Vector3(outer-.07,.847,rear),new T.Vector3(lane+.10,.847,rear),new T.Vector3(lane,.847,rear+.06),new T.Vector3(lane,.847,-.22),new T.Vector3(lane,.92,-.055));
    if(name==='start')pts.push(new T.Vector3(lane,1.90,-.055),new T.Vector3(.015,1.965,-.055),new T.Vector3(cx,1.965,-.055),new T.Vector3(cx,1.89,-.034));
