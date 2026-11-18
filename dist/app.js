@@ -530,12 +530,13 @@ for(const [index,name] of ['power','start','sensor'].entries()){
  const plug=new T.Group();plug.position.set(x,y,.1175);meter.add(plug);
  if(index===0){
   const innerMetal=new T.MeshStandardMaterial({color:0x58605e,metalness:.55,roughness:.44,side:T.DoubleSide});
-  const barrelProfile=[new T.Vector2(.00112,-.0225),new T.Vector2(.00112,-.006),new T.Vector2(.00275,-.006),new T.Vector2(.00275,-.0225)];
-  const barrel=new T.Mesh(new T.LatheGeometry(barrelProfile,40),plugMetal);
+  const barrelMetal=plugMetal.clone();barrelMetal.side=T.DoubleSide;barrelMetal.transparent=false;barrelMetal.opacity=1;barrelMetal.depthWrite=true;
+  const barrelProfile=[new T.Vector2(.00105,-.0225),new T.Vector2(.00105,-.006),new T.Vector2(.00275,-.006),new T.Vector2(.00275,-.0225)];
+  const barrel=new T.Mesh(new T.LatheGeometry(barrelProfile,40),barrelMetal);
   barrel.rotation.x=Math.PI/2;plug.add(barrel);
-  const innerBore=new T.Mesh(new T.CylinderGeometry(.00112,.00112,.0165,32,1,true),innerMetal);
+  const innerBore=new T.Mesh(new T.CylinderGeometry(.00105,.00105,.0165,32,1,true),innerMetal);
   innerBore.rotation.x=Math.PI/2;innerBore.position.z=-.01425;plug.add(innerBore);
-  const barrelLip=new T.Mesh(new T.RingGeometry(.00112,.00275,32),plugMetal);
+  const barrelLip=new T.Mesh(new T.RingGeometry(.00105,.00275,40),barrelMetal);
   barrelLip.position.z=-.0225;barrelLip.rotation.y=Math.PI;plug.add(barrelLip);
   const mouth=new T.Mesh(new T.TorusGeometry(.00260,.00024,8,40),rubber);
   mouth.position.z=-.02265;plug.add(mouth);
