@@ -612,16 +612,17 @@ for(const x of [-.062,.062])for(const z of [-.043,.043]){
  box(.00045,.00018,.0036,supplySeam,x,.02636,z,powerBlock);
 }
 // Front badge, fine light border, DC symbol, divider and power indicator.
-roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.0045,.0535,powerBlock);
-const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x-.009,p.y-.0045,.0555));
+const supplyPanelLift=.0055;
+roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.0045+supplyPanelLift,.0535,powerBlock);
+const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x-.009,p.y-.0045+supplyPanelLift,.0555));
 powerBlock.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
-faceText('Блок питания',.053,.0075,-.0285,.0045,.056,31,'#252729','#c8cdcc',powerBlock,'600');
-faceText('12 V',.031,.011,-.020,-.0055,.056,70,'#252729','#c8cdcc',powerBlock,'600');
-box(.011,.0007,.0002,supplyInk,-.044,-.0035,.0562,powerBlock);
-for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.0075,.0562,powerBlock);
-box(.00045,.019,.00025,supplyInk,.008,-.0045,.0561,powerBlock);
-const ledSeat=cyl(.0031,.00055,supplyRubber,.031,-.0045,.056,powerBlock,20);ledSeat.rotation.x=Math.PI/2;
-const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x174b24}),.031,-.0045,.0564,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
+faceText('Блок питания',.053,.0075,-.0285,.0045+supplyPanelLift,.056,31,'#252729','#c8cdcc',powerBlock,'600');
+faceText('12 V',.031,.011,-.020,-.0055+supplyPanelLift,.056,70,'#252729','#c8cdcc',powerBlock,'600');
+box(.011,.0007,.0002,supplyInk,-.044,-.0035+supplyPanelLift,.0562,powerBlock);
+for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.0075+supplyPanelLift,.0562,powerBlock);
+box(.00045,.019,.00025,supplyInk,.008,-.0045+supplyPanelLift,.0561,powerBlock);
+const ledSeat=cyl(.0031,.00055,supplyRubber,.031,-.0045+supplyPanelLift,.056,powerBlock,20);ledSeat.rotation.x=Math.PI/2;
+const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x174b24}),.031,-.0045+supplyPanelLift,.0564,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
 // Side gland and tapered ribbed strain relief overlap the existing black cable.
 const gland=cyl(.006,.0038,supplyRubber,.073,-.006,0,powerBlock,18);gland.rotation.z=-Math.PI/2;
 const boot=new T.Mesh(new T.CylinderGeometry(.0027,.0037,.031,18),supplyRubber);
