@@ -356,7 +356,10 @@ const litGreen=new T.MeshBasicMaterial({color:0xb0eb9a}),dimGreen=new T.MeshBasi
 function roundedShape(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
 function roundedPart(w,h,d,r,mat,x,y,z,parent=meter){const m=new T.Mesh(new T.ExtrudeGeometry(roundedShape(w,h,r),{depth:d,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:2,curveSegments:5}),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 // The aluminium shell and its four feet occupy the original table footprint.
-roundedPart(.39,.20,.19,.018,caseMetal,0,.025,-.095);
+const shellShape=roundedShape(.39,.20,.018),shellPowerBore=new T.Path();
+shellPowerBore.absarc(-.121,-.062,.00325,0,Math.PI*2,true);shellShape.holes.push(shellPowerBore);
+const shell=new T.Mesh(new T.ExtrudeGeometry(shellShape,{depth:.19,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:2,curveSegments:5}),caseMetal);
+shell.position.set(0,.025,-.095);shell.castShadow=true;shell.receiveShadow=true;meter.add(shell);
 for(const x of [-.152,.152])for(const z of [-.066,.066]){const foot=cyl(.015,.034,rubber,x,-.094,z,meter,20);foot.castShadow=true;}
 const frontTrimShape=roundedShape(.375,.188,.015),trimDcHole=new T.Path();
 trimDcHole.absarc(-.121,-.062,.0063,0,Math.PI*2,true);frontTrimShape.holes.push(trimDcHole);
@@ -481,6 +484,7 @@ panelOutline(.322,.044,.007,0,-.033,.090);
 faceText('ПОДКЛЮЧЕНИЯ',.094,.010,0,-.011,.111,30);
 const cableMeshes={},plugObjects={},plugTargets={},plugRests={},plugPhases={};let plugDrag=null,spareDrag=null;
 const socketXs=[-.121,-.022,.084],socketY=-.037;
+const powerDockZ=.1128;
 const socketBlack=new T.MeshStandardMaterial({color:0x25292a,metalness:.28,roughness:.42});
 const socketContact=new T.MeshStandardMaterial({color:0xa18b69,metalness:.72,roughness:.32});
 for(const [index,name] of ['power','start','sensor'].entries()){
@@ -494,18 +498,18 @@ for(const [index,name] of ['power','start','sensor'].entries()){
   socket=new T.Mesh(new T.ExtrudeGeometry(dcShape,{depth:.00135,bevelEnabled:true,bevelSize:.00028,bevelThickness:.00025,bevelSegments:3,curveSegments:48}),housingMat);
   socket.position.set(x,y,.10455);socket.castShadow=true;socket.receiveShadow=true;meter.add(socket);
   // Fine raised perimeter moulding, integral with the compact square housing.
-  const framePath=roundedShape(.0135,.0135,.00145).getPoints(48).map(p=>new T.Vector3(x+p.x,y+p.y,.1064));
+  const framePath=roundedShape(.0135,.0135,.00145).getPoints(48).map(p=>new T.Vector3(x+p.x,y+p.y,.10695));
   const frame=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(framePath,true),framePath.length,.00016,5,true),socketBlack);
   meter.add(frame);
   // A flared entry leads to a 5.72 mm bore around the 5.5 mm plug barrel.
-  const cupProfile=[[0,.0948],[.00286,.0948],[.00286,.0987],[.00310,.0990],[.00310,.1036],[.0035,.1049],[.0048,.1061]];
-  const cup=new T.Mesh(new T.LatheGeometry(cupProfile.map(([r,z])=>new T.Vector2(r,z-.0948)),48),new T.MeshStandardMaterial({color:0x090a0a,metalness:0,roughness:.95,side:T.DoubleSide}));
-  cup.rotation.x=Math.PI/2;cup.position.set(x,y,.0948);cup.receiveShadow=true;meter.add(cup);
+  const cupProfile=[[0,.0898],[.00286,.0898],[.00286,.0987],[.00310,.0990],[.00310,.1036],[.0035,.1049],[.0048,.1061]];
+  const cup=new T.Mesh(new T.LatheGeometry(cupProfile.map(([r,z])=>new T.Vector2(r,z-.0898)),48),new T.MeshStandardMaterial({color:0x090a0a,metalness:0,roughness:.95,side:T.DoubleSide}));
+  cup.rotation.x=Math.PI/2;cup.position.set(x,y,.0898);cup.receiveShadow=true;meter.add(cup);
   const innerRim=new T.Mesh(new T.TorusGeometry(.00477,.00016,8,48),socketBlack);
-  innerRim.position.set(x,y,.1061);meter.add(innerRim);
+  innerRim.position.set(x,y,.10675);meter.add(innerRim);
   // Axial metal pin with a rounded nose, rooted in the rear contact carrier.
-  const pinBase=cyl(.00152,.0008,socketContact,x,y,.09575,meter,32);pinBase.rotation.x=Math.PI/2;
-  const pinShaft=cyl(.00104,.0081,plugMetal,x,y,.10015,meter,32);pinShaft.rotation.x=Math.PI/2;
+  const pinBase=cyl(.00152,.0008,socketContact,x,y,.0909,meter,32);pinBase.rotation.x=Math.PI/2;
+  const pinShaft=cyl(.00104,.0130,plugMetal,x,y,.0977,meter,32);pinShaft.rotation.x=Math.PI/2;
   const pinTip=new T.Mesh(new T.SphereGeometry(.00104,24,16),plugMetal);pinTip.position.set(x,y,.1042);meter.add(pinTip);
   // A shaped spring contact runs along the lower bore, not across its mouth.
   const springMetal=new T.MeshStandardMaterial({color:0xbfc0b8,metalness:.82,roughness:.27,side:T.DoubleSide});
@@ -527,7 +531,7 @@ for(const [index,name] of ['power','start','sensor'].entries()){
   const sleeve=new T.Mesh(new T.TorusGeometry(.0058,.0008,6,24),plugMetal);sleeve.position.set(x,y,.1105);meter.add(sleeve);
   const contact=new T.Mesh(new T.RingGeometry(.0035,.0044,20),socketContact);contact.position.set(x,y,.1096);meter.add(contact);
  }
- const plug=new T.Group();plug.position.set(x,y,.1175);meter.add(plug);
+ const plug=new T.Group();plug.position.set(x,y,index===0?powerDockZ:.1175);meter.add(plug);
  if(index===0){
   const innerMetal=new T.MeshStandardMaterial({color:0x58605e,metalness:.55,roughness:.44,side:T.DoubleSide});
   const barrelMetal=plugMetal.clone();barrelMetal.side=T.DoubleSide;barrelMetal.transparent=false;barrelMetal.opacity=1;barrelMetal.depthWrite=true;
@@ -600,7 +604,7 @@ function updatePlugs(dt){
   }else if(plugPhases[name]==='withdraw'){
    plug.position.copy(target);plugPhases[name]=null;target.copy(plugRests[name]);moved=true;
   }else if(plugPhases[name]==='approach'){
-   plug.position.copy(target);plugPhases[name]='insert';target.set(socketXs[index],socketY,.1175);moved=true;
+   plug.position.copy(target);plugPhases[name]='insert';target.set(socketXs[index],socketY,index===0?powerDockZ:.1175);moved=true;
   }else if(plugPhases[name]==='insert'){plug.position.copy(target);plugPhases[name]=null;moved=true;}
  }
  if(moved)syncCables();
