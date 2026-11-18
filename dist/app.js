@@ -688,7 +688,15 @@ function syncCables(){
   for(let k=1;k<=12;k++)pts.push(lead.getPoint(k/12));
   pts.push(new T.Vector3(outer-.06,.847,front),new T.Vector3(outer,.847,front-.06));
   if(name==='power'){
-   pts.push(new T.Vector3(outer,.847,-.17),new T.Vector3(1.005,.850,-.225),new T.Vector3(.995,.860,-.25),new T.Vector3(.984,.864,-.25));
+   const tableBend=new T.Vector3(outer,.847,-.17);
+   const bootEnd=new T.Vector3(.984,.864,-.25);
+   pts.push(tableBend);
+   // The lead approaches the boot along its axis and settles onto the table
+   // with a broad bend whose ends have no abrupt change of direction.
+   const supplyLead=new T.CubicBezierCurve3(tableBend,
+    new T.Vector3(outer,.847,-.275),
+    new T.Vector3(1.055,.864,-.25),bootEnd);
+   for(let k=1;k<=18;k++)pts.push(supplyLead.getPoint(k/18));
   }else{
    pts.push(new T.Vector3(outer,.847,rear+.07),new T.Vector3(outer-.07,.847,rear),new T.Vector3(lane+.10,.847,rear),new T.Vector3(lane,.847,rear+.06),new T.Vector3(lane,.847,-.22),new T.Vector3(lane,.92,-.055));
    if(name==='start')pts.push(new T.Vector3(lane,1.90,-.055),new T.Vector3(.015,1.965,-.055),new T.Vector3(cx,1.965,-.055),new T.Vector3(cx,1.89,-.034));
@@ -719,7 +727,7 @@ function syncCables(){
     return target;
    }
   }():curve;
-  const mesh=new T.Mesh(new T.TubeGeometry(cableCurve,150,.0025,6,false),wireMaterials[i]);mesh.castShadow=true;scene.add(mesh);cableMeshes[name]=mesh;
+  const mesh=new T.Mesh(new T.TubeGeometry(cableCurve,name==='power'?240:150,.0025,name==='power'?8:6,false),wireMaterials[i]);mesh.castShadow=true;scene.add(mesh);cableMeshes[name]=mesh;
  }
 }
 for(const y of [1.12,1.78])box(.07,.012,.025,metal,-.60,y,.005);
