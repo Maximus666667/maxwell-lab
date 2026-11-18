@@ -488,23 +488,21 @@ for(const [index,name] of ['power','start','sensor'].entries()){
  let socket;
  if(index===0){
   // A recessed 5.5 × 2.1 mm DC inlet in a compact square plastic housing.
-  const dcShape=roundedShape(.020,.020,.0021),hole=new T.Path();
-  hole.absarc(0,0,.00595,0,Math.PI*2,true);dcShape.holes.push(hole);
+  const dcShape=roundedShape(.014,.014,.0016),hole=new T.Path();
+  hole.absarc(0,0,.0048,0,Math.PI*2,true);dcShape.holes.push(hole);
   const housingMat=new T.MeshStandardMaterial({color:0x111313,metalness:.06,roughness:.84,side:T.DoubleSide});
   socket=new T.Mesh(new T.ExtrudeGeometry(dcShape,{depth:.00135,bevelEnabled:true,bevelSize:.00028,bevelThickness:.00025,bevelSegments:3,curveSegments:48}),housingMat);
   socket.position.set(x,y,.10455);socket.castShadow=true;socket.receiveShadow=true;meter.add(socket);
   // Fine raised perimeter moulding, integral with the compact square housing.
-  const framePath=roundedShape(.0194,.0194,.0019).getPoints(48).map(p=>new T.Vector3(x+p.x,y+p.y,.10623));
+  const framePath=roundedShape(.0135,.0135,.00145).getPoints(48).map(p=>new T.Vector3(x+p.x,y+p.y,.1064));
   const frame=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(framePath,true),framePath.length,.00016,5,true),socketBlack);
   meter.add(frame);
-  // Deep black socket bore: the wall narrows gently towards a recessed back face.
-  const cupProfile=[[0,.0951],[.00465,.0951],[.0048,.0958],[.00484,.0990],[.00505,.1018],[.00545,.1044],[.00590,.10605]];
-  const cup=new T.Mesh(new T.LatheGeometry(cupProfile.map(([r,z])=>new T.Vector2(r,z-.0951)),48),new T.MeshStandardMaterial({color:0x090a0a,metalness:.09,roughness:.75,side:T.DoubleSide}));
-  cup.rotation.x=Math.PI/2;cup.position.set(x,y,.0951);cup.receiveShadow=true;meter.add(cup);
-  const innerRim=new T.Mesh(new T.TorusGeometry(.00582,.00018,8,48),socketBlack);
-  innerRim.position.set(x,y,.10608);meter.add(innerRim);
-  const contactWall=new T.Mesh(new T.CylinderGeometry(.00489,.00489,.0030,48,1,true),new T.MeshStandardMaterial({color:0x262a28,metalness:.5,roughness:.46,side:T.DoubleSide}));
-  contactWall.rotation.x=Math.PI/2;contactWall.position.set(x,y,.0996);meter.add(contactWall);
+  // A flared entry leads to a 5.72 mm bore around the 5.5 mm plug barrel.
+  const cupProfile=[[0,.0948],[.00286,.0948],[.00286,.0987],[.00310,.0990],[.00310,.1036],[.0035,.1049],[.0048,.1061]];
+  const cup=new T.Mesh(new T.LatheGeometry(cupProfile.map(([r,z])=>new T.Vector2(r,z-.0948)),48),new T.MeshStandardMaterial({color:0x090a0a,metalness:0,roughness:.95,side:T.DoubleSide}));
+  cup.rotation.x=Math.PI/2;cup.position.set(x,y,.0948);cup.receiveShadow=true;meter.add(cup);
+  const innerRim=new T.Mesh(new T.TorusGeometry(.00477,.00016,8,48),socketBlack);
+  innerRim.position.set(x,y,.1061);meter.add(innerRim);
   // Axial metal pin with a rounded nose, rooted in the rear contact carrier.
   const pinBase=cyl(.00152,.0008,socketContact,x,y,.09575,meter,32);pinBase.rotation.x=Math.PI/2;
   const pinShaft=cyl(.00104,.0081,plugMetal,x,y,.10015,meter,32);pinShaft.rotation.x=Math.PI/2;
@@ -513,15 +511,15 @@ for(const [index,name] of ['power','start','sensor'].entries()){
   const springMetal=new T.MeshStandardMaterial({color:0xbfc0b8,metalness:.82,roughness:.27,side:T.DoubleSide});
   const leafVerts=[],leafFaces=[],steps=24;
   for(let j=0;j<=steps;j++){
-   const t=j/steps,a=Math.PI*1.17+Math.PI*.67*t,r=.00435;
-   const z=.1008+.0010*Math.sin(Math.PI*t);
-   for(const radius of [r-.00048,r+.00048])leafVerts.push(x+Math.cos(a)*radius,y+Math.sin(a)*radius,z);
+   const t=j/steps,a=Math.PI*1.27+Math.PI*.46*t,r=.00307;
+   const z=.1005+.00055*Math.sin(Math.PI*t);
+   for(const radius of [r-.00010,r+.00010])leafVerts.push(x+Math.cos(a)*radius,y+Math.sin(a)*radius,z);
    if(j<steps)leafFaces.push(j*2,j*2+1,j*2+2,j*2+1,j*2+3,j*2+2);
   }
   const springGeometry=new T.BufferGeometry();springGeometry.setAttribute('position',new T.Float32BufferAttribute(leafVerts,3));springGeometry.setIndex(leafFaces);springGeometry.computeVertexNormals();
   meter.add(new T.Mesh(springGeometry,springMetal));
-  const tabCurve=new T.CatmullRomCurve3([new T.Vector3(x-.00365,y-.0021,.0997),new T.Vector3(x-.0043,y-.0025,.1003),new T.Vector3(x-.0043,y-.0031,.1017),new T.Vector3(x-.0039,y-.0037,.1025)]);
-  meter.add(new T.Mesh(new T.TubeGeometry(tabCurve,16,.00035,8,false),springMetal));
+  const tabCurve=new T.CatmullRomCurve3([new T.Vector3(x-.0024,y-.0015,.0997),new T.Vector3(x-.0028,y-.0018,.1002),new T.Vector3(x-.0028,y-.0021,.1011),new T.Vector3(x-.0025,y-.0023,.1017)]);
+  meter.add(new T.Mesh(new T.TubeGeometry(tabCurve,16,.00017,8,false),springMetal));
  }else{
   const mounting=cyl(.013,.006,rubber,x,y,.106,meter,24);mounting.rotation.x=Math.PI/2;
   const well=cyl(.0088,.001,ventBlack,x,y,.1085,meter,24);well.rotation.x=Math.PI/2;
