@@ -585,8 +585,49 @@ for(const [index,name] of ['power','start','sensor'].entries()){
  pick(plug,'Штекер '+name+' · потяните и вставьте в гнездо',()=>port(name),'plug');plug.userData.portName=name;
 }
 // Cable ends derive from the actual sockets; the fixed runs follow the frame.
-const powerBlock=box(.13,.036,.08,dark,.88,.8605,-.25);
-label('12 V',.07,.02,.88,.862,-.209,scene,'#33465b','#ffffff',90);
+const powerBlock=new T.Group();powerBlock.position.set(.88,.870,-.25);scene.add(powerBlock);
+const supplyCase=new T.MeshStandardMaterial({color:0x303234,metalness:.04,roughness:.84});
+const supplySeam=new T.MeshStandardMaterial({color:0x101213,roughness:.96});
+const supplyFace=new T.MeshStandardMaterial({color:0x252729,metalness:.04,roughness:.78});
+const supplyInk=new T.MeshBasicMaterial({color:0xb7bdbd});
+const supplyRubber=new T.MeshStandardMaterial({color:0x101213,roughness:.97});
+// Two rounded mouldings meet at a fine, continuous horizontal case seam.
+roundedPart(.13,.022,.09,.006,supplyCase,0,-.011,-.045,powerBlock);
+roundedPart(.13,.022,.09,.006,supplyCase,0,.011,-.045,powerBlock);
+box(.129,.00065,.0005,supplySeam,0,0,.0463,powerBlock);
+box(.0005,.00065,.089,supplySeam,-.065,0,0,powerBlock);
+box(.0005,.00065,.089,supplySeam,.065,0,0,powerBlock);
+box(.129,.00065,.0005,supplySeam,0,0,-.0463,powerBlock);
+for(const x of [-.051,.051])for(const z of [-.033,.033])cyl(.005,.006,supplyRubber,x,-.0245,z,powerBlock,18);
+// The paired shallow vent recesses and four screw heads occupy the upper lid.
+for(const x of [-.034,.034])for(let j=0;j<5;j++){
+ const slot=new T.Mesh(new T.ExtrudeGeometry(roundedShape(.025,.00145,.0007),{depth:.00025,bevelEnabled:false,curveSegments:8}),supplySeam);
+ slot.rotation.x=-Math.PI/2;slot.position.set(x,.0231,-.024+j*.005);powerBlock.add(slot);
+}
+for(const x of [-.054,.054])for(const z of [-.035,.035]){
+ cyl(.0033,.0005,supplyInk,x,.023,z,powerBlock,16);
+ box(.0036,.00018,.00045,supplySeam,x,.02336,z,powerBlock);
+ box(.00045,.00018,.0036,supplySeam,x,.02336,z,powerBlock);
+}
+// Front badge, fine light border, DC symbol, divider and power indicator.
+roundedPart(.108,.027,.0008,.0035,supplyFace,0,-.002,.046,powerBlock);
+const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x,p.y-.002,.048));
+powerBlock.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
+faceText('Блок питания',.052,.005,-.020,.006,.0485,26,'#252729','#c8cdcc',powerBlock);
+faceText('12 В',.025,.008,-.019,-.010,.0485,35,'#252729','#c8cdcc',powerBlock);
+box(.011,.0007,.0002,supplyInk,-.043,-.007,.0487,powerBlock);
+for(const x of [-.0466,-.043,-.0394])box(.0027,.0007,.0002,supplyInk,x,-.011,.0487,powerBlock);
+box(.00045,.019,.00025,supplyInk,.014,-.002,.0486,powerBlock);
+const ledSeat=cyl(.0031,.00055,supplyRubber,.033,-.002,.0485,powerBlock,20);ledSeat.rotation.x=Math.PI/2;
+const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x174b24}),.033,-.002,.0489,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
+// Side gland and tapered ribbed strain relief overlap the existing black cable.
+const gland=cyl(.006,.0038,supplyRubber,.065,-.006,0,powerBlock,18);gland.rotation.z=-Math.PI/2;
+const boot=new T.Mesh(new T.CylinderGeometry(.0027,.0055,.024,18),supplyRubber);
+boot.rotation.z=-Math.PI/2;boot.position.set(.079,-.006,0);powerBlock.add(boot);
+for(let j=0;j<6;j++){
+ const rib=cyl(.0052-j*.00043,.0014,supplyRubber,.070+j*.0033,-.006,0,powerBlock,18);
+ rib.rotation.z=-Math.PI/2;
+}
 const wireMaterials=[new T.MeshStandardMaterial({color:0x202428,roughness:.78}),new T.MeshStandardMaterial({color:0xc6382b,roughness:.72}),new T.MeshStandardMaterial({color:0x27804a,roughness:.74})];
 function setPlugStateTarget(name){
  const index=['power','start','sensor'].indexOf(name),p=plugTargets[name];
@@ -643,7 +684,7 @@ function syncCables(){
   for(let k=1;k<=12;k++)pts.push(lead.getPoint(k/12));
   pts.push(new T.Vector3(outer-.06,.847,front),new T.Vector3(outer,.847,front-.06));
   if(name==='power'){
-   pts.push(new T.Vector3(outer,.847,-.23),new T.Vector3(.945,.860,-.25));
+   pts.push(new T.Vector3(outer,.847,-.23),new T.Vector3(.972,.864,-.25));
   }else{
    pts.push(new T.Vector3(outer,.847,rear+.07),new T.Vector3(outer-.07,.847,rear),new T.Vector3(lane+.10,.847,rear),new T.Vector3(lane,.847,rear+.06),new T.Vector3(lane,.847,-.22),new T.Vector3(lane,.92,-.055));
    if(name==='start')pts.push(new T.Vector3(lane,1.90,-.055),new T.Vector3(.015,1.965,-.055),new T.Vector3(cx,1.965,-.055),new T.Vector3(cx,1.89,-.034));
@@ -678,7 +719,7 @@ for(let k=0;k<3;k++){
  const spare=new T.Group();stand.add(spare);makeRotor(spare,k);spare.visible=k!==wi;
  spareGroups.push(spare);pick(spare,['Запасной диск','Колесо со спицами','Колесо с ободом'][k]+' · перетащите к верхнему креплению',()=>changeWheel(k),'spare');spare.userData.spareIndex=k;
 }
-function syncGeometry(){wheelGroup.position.y=top-motion.x;for(const c of coils)c.geometry.setDrawRange(0,Math.floor((L-motion.x)/L*coilSegments)*coilSides*6);rotor.rotation.z=-motion.angle;releaseRotor.rotation.z=.85*latchPhase;sensor.position.y=top-h;reflected=laserReflection(motion.x,h);beam.visible=power&&connected.power&&connected.sensor;const reach=reflected?(cx-sensor.position.x-Math.sqrt(Math.max(0,R*R-(motion.x-h)**2))-laserOrigin):freeReach;beam.scale.y=reach;beam.position.x=laserOrigin+reach/2;impact.visible=beam.visible&&reflected;impact.position.set(laserOrigin+reach,0,laserZ);indicator.material.color.setHex(impact.visible?0xff3c22:0x623a35);for(const m of strings){const tangentY=wheelGroup.position.y+.0052;const len=Math.max(.005,1.948-tangentY);m.scale.y=len/.1;m.position.y=(1.948+tangentY)/2;}}
+function syncGeometry(){powerSupplyLed.material.color.setHex(power&&connected.power?0x65f84f:0x174b24);wheelGroup.position.y=top-motion.x;for(const c of coils)c.geometry.setDrawRange(0,Math.floor((L-motion.x)/L*coilSegments)*coilSides*6);rotor.rotation.z=-motion.angle;releaseRotor.rotation.z=.85*latchPhase;sensor.position.y=top-h;reflected=laserReflection(motion.x,h);beam.visible=power&&connected.power&&connected.sensor;const reach=reflected?(cx-sensor.position.x-Math.sqrt(Math.max(0,R*R-(motion.x-h)**2))-laserOrigin):freeReach;beam.scale.y=reach;beam.position.x=laserOrigin+reach/2;impact.visible=beam.visible&&reflected;impact.position.set(laserOrigin+reach,0,laserZ);indicator.material.color.setHex(impact.visible?0xff3c22:0x623a35);for(const m of strings){const tangentY=wheelGroup.position.y+.0052;const len=Math.max(.005,1.948-tangentY);m.scale.y=len/.1;m.position.y=(1.948+tangentY)/2;}}
 function viewMeter(){focusView(new T.Vector3(.46,.94,.12),.78,{az:.08,el:.15});}
 $('#home').onclick=()=>focusView(initialView.target,initialView.distance,initialView);$('#closeup').onclick=viewMeter;$('#quality').onclick=()=>{economy=!economy;renderer.setPixelRatio(economy?1:Math.min(devicePixelRatio,1.5));$('#quality').textContent=economy?'Экономный режим':'Высокое качество';};
 const ray=new T.Raycaster(),pointer=new T.Vector2();let drag=null,prev={x:0,y:0},hover=null,down=null;
