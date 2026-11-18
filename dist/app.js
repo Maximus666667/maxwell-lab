@@ -668,13 +668,6 @@ function syncCables(){
   const curve=new T.CatmullRomCurve3(pts,false,'centripetal');const mesh=new T.Mesh(new T.TubeGeometry(curve,150,.0025,6,false),wireMaterials[i]);mesh.castShadow=true;scene.add(mesh);cableMeshes[name]=mesh;
  }
 }
-// Cable keepers are fixed to the right post, with a collar and a visible
-// bridge to the rear cable lane; no unsupported bars remain in mid-air.
-for(const y of [1.04,1.30,1.56,1.82]){
- cyl(.018,.026,dark,.01,y,0,scene,16);
- box(.025,.020,.067,dark,.01,y,-.028);
- box(.090,.020,.019,dark,.052,y,-.055);
-}
 for(const y of [1.12,1.78])box(.07,.012,.025,metal,-.60,y,.005);
 const plate=label('ПАСПОРТ КОЛЕСА\nm = 0,400 кг   r = 4,00 мм\nR = 65 мм   g = 9,81 м/с²',.37,.14,-.77,.8478,.35,scene,'#f4efdb','#364c3c',26);plate.rotation.x=-Math.PI/2;pick(plate,'Паспорт · характеристики установки',()=>openHelp('Паспорт'));
 const spareGroups=[];
