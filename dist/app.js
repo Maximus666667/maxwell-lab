@@ -377,10 +377,10 @@ roundedPart(.369,.182,.002,.013,caseEdge,0,.025,-.103);
 for(const y of [.060,.026,-.008])for(let i=0;i<22;i++)roundedPart(.0037,.024,.0007,.0018,ventBlack,-.122+i*.0116,y,-.106);
 function panelScrew(x,y,z,back=false){const head=cyl(.004,.0017,plugMetal,x,y,z,meter,12);head.rotation.x=Math.PI/2;box(.004,.00055,.0007,ventBlack,x,y,z+(back?-.0015:.0015),meter);box(.00055,.004,.0007,ventBlack,x,y,z+(back?-.0015:.0015),meter);}
 for(const x of [-.170,.170])for(const y of [-.050,.100]){panelScrew(x,y,.108);panelScrew(x,y,-.107,true);}
-function faceText(s,w,h,x,y,z=.110,size=28,bg='#24292d',fg='#e8ece8',parent=meter){
+function faceText(s,w,h,x,y,z=.110,size=28,bg='#24292d',fg='#e8ece8',parent=meter,weight='normal'){
  const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);
  const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle=fg;
- ctx.font=`${size*2}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font=`${weight} ${size*2}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
  s.split('\n').forEach((line,i,lines)=>ctx.fillText(line,256,c.height/2+(i-(lines.length-1)/2)*(size*2+12)));
  const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.06,depthWrite:false,side:T.DoubleSide}));
@@ -615,10 +615,10 @@ for(const x of [-.062,.062])for(const z of [-.043,.043]){
 roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.0045,.0535,powerBlock);
 const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x-.009,p.y-.0045,.0555));
 powerBlock.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
-faceText('Блок питания',.053,.008,-.0285,.0035,.056,33,'#252729','#c8cdcc',powerBlock);
-faceText('12 V',.031,.011,-.020,-.0075,.056,74,'#252729','#c8cdcc',powerBlock);
-box(.011,.0007,.0002,supplyInk,-.044,-.0055,.0562,powerBlock);
-for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.0095,.0562,powerBlock);
+faceText('Блок питания',.053,.0075,-.0285,.0045,.056,31,'#252729','#c8cdcc',powerBlock,'600');
+faceText('12 V',.031,.011,-.020,-.0055,.056,70,'#252729','#c8cdcc',powerBlock,'600');
+box(.011,.0007,.0002,supplyInk,-.044,-.0035,.0562,powerBlock);
+for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.0075,.0562,powerBlock);
 box(.00045,.019,.00025,supplyInk,.008,-.0045,.0561,powerBlock);
 const ledSeat=cyl(.0031,.00055,supplyRubber,.031,-.0045,.056,powerBlock,20);ledSeat.rotation.x=Math.PI/2;
 const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x174b24}),.031,-.0045,.0564,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
