@@ -692,7 +692,7 @@ for(let j=0;j<4;j++){
 }
 const mainsRun=new T.CurvePath();
 mainsRun.add(new T.CubicBezierCurve3(
- new T.Vector3(.855,.864,-.350),new T.Vector3(.855,.855,-.414),
+ new T.Vector3(.855,.864,-.344),new T.Vector3(.855,.855,-.414),
  new T.Vector3(1.11,.846,-.415),new T.Vector3(1.181,.846,-.415)));
 mainsRun.add(new T.CubicBezierCurve3(
  new T.Vector3(1.181,.846,-.415),new T.Vector3(1.27,.846,-.415),
@@ -767,7 +767,7 @@ function syncCables(){
   for(let k=1;k<=12;k++)pts.push(lead.getPoint(k/12));
   if(name==='power'){
    const tableBend=new T.Vector3(outer-.24,.847,front);
-   const bootEnd=new T.Vector3(.984,.864,-.25);
+   const bootEnd=new T.Vector3(.979,.864,-.25);
    pts.push(tableBend);
    // One continuous bend turns the tabletop run into the boot's horizontal axis.
    const supplyLead=new T.CubicBezierCurve3(tableBend,
