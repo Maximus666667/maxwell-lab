@@ -636,24 +636,25 @@ for(const x of [-.062,.062])for(const z of [-.043,.043]){
 }
 // Front badge, fine light border, DC symbol, divider and power indicator.
 const supplyPanelLift=.0055;
-roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.0045+supplyPanelLift,.0535,powerBlock);
+const supplyBadge=new T.Group();supplyBadge.position.x=.009;powerBlock.add(supplyBadge);
+roundedPart(.108,.027,.0008,.0035,supplyFace,-.009,-.0045+supplyPanelLift,.0535,supplyBadge);
 const badgePath=roundedShape(.105,.024,.0032).getPoints(48).map(p=>new T.Vector3(p.x-.009,p.y-.0045+supplyPanelLift,.0555));
-powerBlock.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
+supplyBadge.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(badgePath,true),badgePath.length,.00021,5,true),supplyInk));
 const supplyTextDrop=.0035;
-faceText('Блок питания',.053,.0075,-.0285,.0025+supplyPanelLift-supplyTextDrop,.056,31,'#252729','#c8cdcc',powerBlock,'600');
-faceText('12 V',.031,.011,-.020,-.0055+supplyPanelLift-supplyTextDrop,.056,70,'#252729','#c8cdcc',powerBlock,'600');
-box(.011,.0007,.0002,supplyInk,-.044,-.0035+supplyPanelLift-supplyTextDrop,.0562,powerBlock);
-for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.0075+supplyPanelLift-supplyTextDrop,.0562,powerBlock);
-box(.00045,.019,.00025,supplyInk,.008,-.0045+supplyPanelLift,.0561,powerBlock);
-const ledSeat=cyl(.0031,.00055,supplyRubber,.031,-.0045+supplyPanelLift,.056,powerBlock,20);ledSeat.rotation.x=Math.PI/2;
+faceText('Блок питания',.053,.0075,-.0285,.0025+supplyPanelLift-supplyTextDrop,.056,31,'#252729','#c8cdcc',supplyBadge,'600');
+faceText('12 V',.031,.011,-.020,-.0055+supplyPanelLift-supplyTextDrop,.056,70,'#252729','#c8cdcc',supplyBadge,'600');
+box(.011,.0007,.0002,supplyInk,-.044,-.0035+supplyPanelLift-supplyTextDrop,.0562,supplyBadge);
+for(const x of [-.0476,-.044,-.0404])box(.0027,.0007,.0002,supplyInk,x,-.0075+supplyPanelLift-supplyTextDrop,.0562,supplyBadge);
+box(.00045,.019,.00025,supplyInk,.008,-.0045+supplyPanelLift,.0561,supplyBadge);
+const ledSeat=cyl(.0031,.00055,supplyRubber,.031,-.0045+supplyPanelLift,.056,supplyBadge,20);ledSeat.rotation.x=Math.PI/2;
 const ledGlowCanvas=document.createElement('canvas');ledGlowCanvas.width=128;ledGlowCanvas.height=128;
 const ledGlowCtx=ledGlowCanvas.getContext('2d');
 const ledGradient=ledGlowCtx.createRadialGradient(64,64,9,64,64,64);
 ledGradient.addColorStop(0,'rgba(117,255,89,.38)');ledGradient.addColorStop(.42,'rgba(77,244,67,.17)');ledGradient.addColorStop(1,'rgba(77,244,67,0)');
 ledGlowCtx.fillStyle=ledGradient;ledGlowCtx.fillRect(0,0,128,128);
 const ledGlow=new T.Mesh(new T.PlaneGeometry(.014,.014),new T.MeshBasicMaterial({map:new T.CanvasTexture(ledGlowCanvas),transparent:true,depthWrite:false,side:T.DoubleSide}));
-ledGlow.position.set(.031,-.0045+supplyPanelLift,.05632);powerBlock.add(ledGlow);
-const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x76ff5d}),.031,-.0045+supplyPanelLift,.0564,powerBlock,20);powerSupplyLed.rotation.x=Math.PI/2;
+ledGlow.position.set(.031,-.0045+supplyPanelLift,.05632);supplyBadge.add(ledGlow);
+const powerSupplyLed=cyl(.0022,.00065,new T.MeshBasicMaterial({color:0x76ff5d}),.031,-.0045+supplyPanelLift,.0564,supplyBadge,20);powerSupplyLed.rotation.x=Math.PI/2;
 // Side gland and tapered ribbed strain relief overlap the existing black cable.
 const gland=cyl(.006,.0038,supplyRubber,.073,-.006,0,powerBlock,18);gland.rotation.z=-Math.PI/2;
 const boot=new T.Mesh(new T.CylinderGeometry(.0027,.0037,.031,18),supplyRubber);
