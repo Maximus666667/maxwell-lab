@@ -689,10 +689,16 @@ mainsRun.add(new T.CubicBezierCurve3(
  new T.Vector3(1.11,.846,-.415),new T.Vector3(1.181,.846,-.415)));
 mainsRun.add(new T.CubicBezierCurve3(
  new T.Vector3(1.181,.846,-.415),new T.Vector3(1.27,.846,-.415),
- new T.Vector3(1.23,-.004,-.49),new T.Vector3(1.28,-.004,-.49)));
+ new T.Vector3(1.25,-.004,-.52),new T.Vector3(1.48,-.004,-.52)));
 mainsRun.add(new T.CubicBezierCurve3(
- new T.Vector3(1.28,-.004,-.49),new T.Vector3(1.85,-.004,-.55),
- new T.Vector3(2.95,-.004,-.72),new T.Vector3(3.60,-.004,-.72)));
+ new T.Vector3(1.48,-.004,-.52),new T.Vector3(1.72,-.004,-.54),
+ new T.Vector3(1.92,-.004,-.68),new T.Vector3(2.18,-.004,-.62)));
+mainsRun.add(new T.CubicBezierCurve3(
+ new T.Vector3(2.18,-.004,-.62),new T.Vector3(2.42,-.004,-.56),
+ new T.Vector3(2.68,-.004,-.57),new T.Vector3(2.92,-.004,-.67)));
+mainsRun.add(new T.CubicBezierCurve3(
+ new T.Vector3(2.92,-.004,-.67),new T.Vector3(3.16,-.004,-.78),
+ new T.Vector3(3.40,-.004,-.72),new T.Vector3(3.60,-.004,-.72)));
 mainsRun.add(new T.CubicBezierCurve3(
  new T.Vector3(3.60,-.004,-.72),new T.Vector3(3.84,-.004,-.72),
  new T.Vector3(3.80,.67,-.72),new T.Vector3(3.897,.67,-.72)));
