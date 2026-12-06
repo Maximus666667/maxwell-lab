@@ -1,0 +1,24 @@
+# Local backups and transfer artifacts
+.local-backup/
+source-history.bundle
+MANIFEST.sha256
+checks/
+docs/FIRST_PROMPT.md
+docs/TRANSFER.md
+.openai/
+
+# Local secrets, caches and temporary files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.log
+*.tmp
+*.bak
+__pycache__/
+*.py[cod]
+node_modules/
+.DS_Store
+Thumbs.db
