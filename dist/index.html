@@ -62,6 +62,31 @@
     <nav id="help-nav" aria-label="Разделы справочника"></nav>
     <div id="dialog-content"></div>
   </dialog>
+  <div id="welcome-overlay" class="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-hint" tabindex="-1">
+    <div class="welcome-card">
+      <div class="welcome-brand">
+        <svg class="welcome-logo" viewBox="0 0 84 84" role="img" aria-label="Эмблема НЭТИ">
+          <path fill="#a20838" d="M0 0h84L23 22H0z"/>
+          <path fill="#e4003d" d="M0 0v84l23-23V22z"/>
+          <path fill="#0a9b5b" d="M0 84h84L61 61H23z"/>
+          <path fill="#006d49" d="M84 0v84L61 61V23z"/>
+          <path fill="#f03b52" d="M23 22 84 0 61 23z"/>
+          <path fill="#13bf73" d="M23 61 84 0 61 61z"/>
+          <path fill="#fff" d="M23 23h38v38H23z"/>
+        </svg>
+        <div><p>Новосибирский государственный<br>технический университет</p><strong>НЭТИ</strong></div>
+      </div>
+      <hr>
+      <h2 id="welcome-title">ВИРТУАЛЬНАЯ ЛАБОРАТОРНАЯ РАБОТА</h2>
+      <p class="welcome-subtitle">Маятник Максвелла</p>
+      <div class="welcome-credits">
+        <p>Быковский Максим ПМИ-52<br>Гарипов Мартин ПМИ-52<br>Шуверов Тимур ПМИ-52</p>
+        <p>Руководитель Баранов А. В., кафедра ОФ</p>
+      </div>
+      <hr>
+      <p id="welcome-hint" class="welcome-hint">Нажмите любую клавишу или кликните мышью для продолжения...</p>
+    </div>
+  </div>
   <script type="module" src="interface.js"></script>
   <script type="module" src="app.js?v=1.0.20"></script>
 </body>
