@@ -6,9 +6,24 @@ let wi=0,loss=false,power=false,armed=false,running=false,latched=true,paused=fa
 let latchPhase=0,latchMotion='locked';
 const connected={power:true,start:true,sensor:true};
 const tasks=['Измерьте время спуска с нескольких высот и определите момент инерции.','Измерьте скорость по времени отражённого сигнала и сравните потенциальную и кинетическую энергию.','Изменяйте положение датчика. Проверьте линейность зависимости h от t².','Сравните время спуска трёх колёс при одинаковом положении датчика.','Включён режим потерь. Отмечайте высоту последовательных подъёмов.'];
-const status=s=>$('#status').textContent=s;
-function meterText(){return !power||!connected.power?'—.———':result!==null?result.toFixed(meterMode?4:3):armed&&running&&meterMode===0?elapsed.toFixed(3):'0.000';}
-function update(){ $('#reading').textContent=meterText();$('#step-number').textContent=result!==null?'03':armed?'02':'01';$('#step-title').textContent=result!==null?'Запишите результат':armed?'Освободите фиксатор':'Подготовьте установку';$('#step-text').textContent=result!==null?'Перепишите показание в тетрадь. Поднимите колесо для нового опыта.':armed?'Нажмите рычаг фиксатора. Таймер запустится одновременно с движением.':'Включите прибор и нажмите «Подготовка». Проверьте подключения.';$('#meter-status').textContent=readingState;$('#power').classList.toggle('selected',power);$('#power').setAttribute('aria-pressed',String(power));$$('[data-port]').forEach(b=>{const on=connected[b.dataset.port];b.classList.toggle('connected',on);b.setAttribute('aria-pressed',String(on));b.title=on?'Подключён — нажмите для отключения':'Отключён — нажмите для подключения';});$('#pause').textContent=paused?'Продолжить':'Пауза';$('#slow').textContent=slow===1?'1×':'¼×';$('#loss').textContent='Потери: '+(loss?'вкл.':'выкл.');$('#model-chip').textContent=loss?'Модель с потерями':'Идеальная модель';$('#meter-mode').textContent='Режим: '+(meterMode?'прохождение луча':'время спуска');$$('[data-wheel]').forEach(b=>{b.classList.toggle('selected',+b.dataset.wheel===wi);b.setAttribute('aria-pressed',String(+b.dataset.wheel===wi));});if(displayTexture)paintDisplay(); }
+let statusTimeout;
+function status(message) {
+  const notice = $('#status');
+  notice.textContent = message;
+  notice.hidden = false;
+  clearTimeout(statusTimeout);
+  statusTimeout = setTimeout(() => { notice.hidden = true; }, 4200);
+}
+function meterText() {
+  if (!power || !connected.power) return '—.———';
+  if (result !== null) return result.toFixed(meterMode ? 4 : 3);
+  return armed && running && meterMode === 0 ? elapsed.toFixed(3) : '0.000';
+}
+function update() {
+  $('#pause').textContent = paused ? 'Продолжить' : 'Пауза';
+  $('#slow').textContent = slow === 1 ? '1×' : '¼×';
+  if (displayTexture) paintDisplay();
+}
 function invalidate(s){armed=false;result=null;entry=null;readingState=s;update();}
 function prepare(){if(!power||!connected.power){status('Сначала включите питание прибора.');return;}if(!latched||latchMotion!=='locked'){status('Сначала поднимите колесо в верхнее положение и дождитесь фиксации.');return;}armed=true;result=null;entry=null;elapsed=0;readingState='Готов · ожидание стартового контакта';status('Прибор готов. Нажмите рычаг верхнего фиксатора.');update();}
 function lift(){running=false;motion=new Motion(wi,loss);latched=false;latchMotion='closing';paused=false;invalidate('Колесо у верхнего упора · защёлки закрываются');status('Колесо поднято. Защёлки входят под концы оси.');samples=[];syncGeometry();}
@@ -17,20 +32,56 @@ function release(){if(latchMotion==='opening'||latchMotion==='closing'){status('
 function port(name){connected[name]=!connected[name];if(running&&armed)invalidate('Измерение прервано: изменено подключение');if(name==='power'&&!connected.power){power=false;invalidate('Питание отключено');}setPlugStateTarget(name);status((connected[name]?'Подключён':'Отключён')+' разъём «'+({power:'Питание',start:'Старт',sensor:'Датчик'}[name])+'».');syncCables();syncGeometry();update();}
 function changeWheel(n){if(running){status('Остановите и поднимите колесо перед заменой.');return;}wi=n;buildWheel();spareGroups.forEach((g,k)=>g.visible=k!==wi);lift();status('Установлено: '+wheels[wi].name+'. Масса сборки и радиус оси сохранены.');}
 function setH(v){h=Math.max(.06,Math.min(.61,v));if(running&&armed)invalidate('Измерение прервано: датчик перемещён');syncGeometry();}
-$('#task').textContent=tasks[0];$('#power').onclick=()=>{if(!connected.power){status('Подключите кабель питания.');return;}power=!power;invalidate(power?'Прибор включён · подготовьте измерение':'Питание выключено');syncGeometry();};$('#arm').onclick=prepare;$('#reset').onclick=()=>invalidate('Сброс · подготовьте новый опыт');$('#release').onclick=release;$('#lift').onclick=lift;$('#pause').onclick=()=>{paused=!paused;status(paused?'Пауза модели. Физическое время остановлено.':'Моделирование продолжается.');update();};$('#slow').onclick=()=>{slow=slow===1?.25:1;update();};$('#loss').onclick=()=>{loss=!loss;lift();};$('#meter-mode').onclick=()=>{if(running&&armed){status('Завершите измерение перед переключением режима.');return;}meterMode=1-meterMode;invalidate('Режим изменён · подготовьте измерение');};$$('[data-port]').forEach(b=>b.onclick=()=>port(b.dataset.port));$$('[data-wheel]').forEach(b=>b.onclick=()=>changeWheel(+b.dataset.wheel));$('#experiment').onchange=e=>{const i=e.target.selectedIndex;$('#task').textContent=tasks[i];loss=i===4;meterMode=i===1?1:0;lift();};
-// Scene: geometry is generated locally; the two archival portraits are bundled assets.
+function togglePower() {
+  if (!connected.power) {
+    status('Подключите кабель питания.');
+    return;
+  }
+  power = !power;
+  invalidate(power ? 'Прибор включён · подготовьте измерение' : 'Питание выключено');
+  syncGeometry();
+}
+function resetMeter() {
+  invalidate('Сброс · подготовьте новый опыт');
+}
+function toggleMeterMode() {
+  if (running && armed) {
+    status('Завершите измерение перед переключением режима.');
+    return;
+  }
+  meterMode = 1-meterMode;
+  invalidate('Режим изменён · подготовьте измерение');
+}
+function togglePause() {
+  paused = !paused;
+  status(paused ? 'Пауза модели. Физическое время остановлено.' : 'Моделирование продолжается.');
+  update();
+}
+const workSelect = $('#experiment');
+workSelect.onchange = () => {
+  const index = workSelect.selectedIndex;
+  loss = index === 4;
+  meterMode = index === 1 ? 1 : 0;
+  lift();
+};
+$('#pause').onclick = togglePause;
+$('#slow').onclick = () => {
+  slow = slow === 1 ? .25 : 1;
+  update();
+};
+
 const scene=new T.Scene();scene.background=new T.Color('#e8edf3');scene.fog=new T.Fog('#e8edf3',6,15);
 const camera=new T.PerspectiveCamera(36,1,.02,35);let az=.18,el=.16,distance=2.8,target=new T.Vector3(0,1.39,0),cameraFlight=null;
 const initialView={az:.18,el:.16,distance:2.8,target:new T.Vector3(0,1.39,0)};
 function focusView(point,range=distance,angles=null){cameraFlight={target:point.clone(),distance:range,az:angles?.az??az,el:angles?.el??el};}
 function limitTarget(){target.x=Math.max(-3.25,Math.min(3.25,target.x));target.y=Math.max(.35,Math.min(3.35,target.y));target.z=Math.max(-2.25,Math.min(4.25,target.z));}
 let renderer,software=false;try{renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});}catch(e){renderer=new SoftwareRenderer();software=true;status('Программный 3D-режим · WebGL недоступен. Все измерения работают.');}renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;$('#scene').append(renderer.domElement);
-scene.add(new T.HemisphereLight(0xf7fbef,0x86917c,2.7));const light=new T.DirectionalLight(0xfff5d6,2.4);light.position.set(-3,6,4);scene.add(light);renderer.shadowMap&&(renderer.shadowMap.enabled=true);if(renderer.shadowMap)renderer.shadowMap.type=T.PCFSoftShadowMap;light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-3;light.shadow.camera.right=3;light.shadow.camera.top=3;light.shadow.camera.bottom=-3;light.shadow.bias=-.001;
+scene.add(new T.HemisphereLight(0xf7fbef,0x86917c,2.7));const light=new T.DirectionalLight(0xfff5d6,2.4);light.position.set(-3,6,4);scene.add(light);
 const metal=new T.MeshStandardMaterial({color:0x9fa9ac,metalness:.55,roughness:.52}),dark=new T.MeshStandardMaterial({color:0x344554,roughness:.72}),wood=new T.MeshStandardMaterial({color:0xbca98b,roughness:.9}),cream=new T.MeshStandardMaterial({color:0xdde2e5,roughness:.78}),red=new T.MeshStandardMaterial({color:0xa65338,roughness:.72});
 const interactive=[];function pick(obj,label,action,drag){obj.userData={label,action,drag};interactive.push(obj);return obj;}
-function box(w,h,d,mat,x,y,z,parent=scene){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-function cyl(r,len,mat,x,y,z,parent=scene,segments=20){const m=new T.Mesh(new T.CylinderGeometry(r,r,len,segments),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-function label(text,w,hh,x,y,z,parent=scene,bg='#edf0df',fg='#334b3f',size=32){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*hh/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=`${size}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';text.split('\n').forEach((s,i,a)=>ctx.fillText(s,256,c.height/2+(i-(a.length-1)/2)*(size+12)));const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,hh),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function box(w,h,d,mat,x,y,z,parent=scene){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;}
+function cyl(r,len,mat,x,y,z,parent=scene,segments=20){const m=new T.Mesh(new T.CylinderGeometry(r,r,len,segments),mat);m.position.set(x,y,z);parent.add(m);return m;}
+function label(text,w,hh,x,y,z,parent=scene,bg='#edf0df',fg='#334b3f',size=32,font='Arial',weight=400){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*hh/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=`${weight} ${size}px ${font}`;ctx.textAlign='center';ctx.textBaseline='middle';text.split('\n').forEach((s,i,a)=>ctx.fillText(s,256,c.height/2+(i-(a.length-1)/2)*(size+12)));const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,hh),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.position.set(x,y,z);parent.add(m);return m;}
 const floorMat=new T.MeshStandardMaterial({color:0xb8b9b5,roughness:.95}),wallMat=new T.MeshStandardMaterial({color:0xd8dbd8,roughness:.96});
 // Subdivided surfaces stay visible in the lightweight software renderer near frame edges.
 function roomPanel(width,height,x,y,z,rotationX=0,rotationY=0,material=wallMat){const mesh=new T.Mesh(new T.PlaneGeometry(width,height,Math.ceil(width/.45),Math.ceil(height/.45)),material);mesh.position.set(x,y,z);mesh.rotation.set(rotationX,rotationY,0);scene.add(mesh);return mesh;}
@@ -104,7 +155,7 @@ const outletDark=new T.MeshStandardMaterial({color:0x4c504e,roughness:.96});
 const outletBodyShape=roundedShape(.092,.092,.012),outletBodyOpening=new T.Path();
 outletBodyOpening.absarc(0,0,.031,0,Math.PI*2,true);outletBodyShape.holes.push(outletBodyOpening);
 const outletBody=new T.Mesh(new T.ExtrudeGeometry(outletBodyShape,{depth:.035,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0015,bevelSegments:3,curveSegments:32}),outletShell);
-outlet.add(outletBody);outletBody.castShadow=true;
+outlet.add(outletBody);
 const outletPlateShape=roundedShape(.084,.084,.009),outletOpening=new T.Path();
 outletOpening.absarc(0,0,.031,0,Math.PI*2,true);outletPlateShape.holes.push(outletOpening);
 const outletPlate=new T.Mesh(new T.ExtrudeGeometry(outletPlateShape,{depth:.002,bevelEnabled:false,curveSegments:32}),outletFace);
@@ -182,7 +233,7 @@ const chalkTexture=new T.CanvasTexture(chalkCanvas);chalkTexture.colorSpace=T.SR
 function paintChalk(){
  const ctx=chalkCanvas.getContext('2d');ctx.fillStyle='#344346';ctx.fillRect(0,0,1024,380);
  ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';
- const lines=[['Колесо Максвелла',83,129,96,840],['I = mr² (gt² / 2h − 1)',565,258,72,375]];
+ const lines=[['Маятник Максвелла',83,129,96,840],['I = mr² (gt² / 2h − 1)',565,258,72,375]];
  for(const [value,x,y,size,maxWidth] of lines){
   ctx.font=`500 ${size}px "Caveat Board", "Segoe Script", cursive`;
   ctx.strokeStyle='rgba(232,237,225,.20)';ctx.lineWidth=1.2;ctx.strokeText(value,x,y,maxWidth);
@@ -196,16 +247,39 @@ chalkFont.load().then(face=>{document.fonts.add(face);paintChalk();}).catch(()=>
 roomPanel(3.5,1.3,-.3,2.05,-2.90,0,0,new T.MeshBasicMaterial({map:chalkTexture,side:T.DoubleSide}));
 for(const y of [1.39,2.71])box(3.54,.025,.035,wood,-.3,y,-2.87);
 for(const x of [-2.07,1.47])box(.025,1.34,.035,wood,x,2.05,-2.87);
-const portraitPaper=new T.MeshBasicMaterial({color:0xece8df,side:T.DoubleSide});
-const portraitLoader=new T.TextureLoader();
-for(const [x,file,name] of [[-2.65,'einstein-1921.jpg','Эйнштейн'],[2.05,'newton-1689.jpg','Ньютон']]){
- box(.58,.88,.025,wood,x,2.08,-2.875);
- box(.525,.80,.008,portraitPaper,x,2.08,-2.856);
- const texture=portraitLoader.load('./assets/'+file);texture.colorSpace=T.SRGBColorSpace;
- const photo=new T.Mesh(new T.PlaneGeometry(.49,.63),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));
- photo.position.set(x,2.145,-2.849);scene.add(photo);
- label(name,.48,.065,x,1.725,-2.849,scene,'#e6e2d7','#3b4545',58);
+const portraitLoader = new T.TextureLoader();
+const portraitFrame = new T.MeshStandardMaterial({color:0x463c33,roughness:.8});
+const portraitMat = new T.MeshBasicMaterial({color:0xf0ebe1});
+const portraitTrim = new T.MeshBasicMaterial({color:0xbab0a0});
+for (const [x, file, name, aspect] of [
+  [-2.65, 'maxwell-portrait.png', 'Максвелл', 488 / 554],
+  [2.05, 'newton-1689.jpg', 'Ньютон', 500 / 702],
+]) {
+  const height = .531;
+  const openingAspect = 500 / 702;
+  const width = height * openingAspect;
+  box(.56,.76,.024,portraitFrame,x,2.08,-2.875);
+  box(.532,.732,.008,portraitMat,x,2.08,-2.860);
+  box(width+.006,.538,.003,portraitTrim,x,2.13,-2.855);
+
+  const texture = portraitLoader.load('./assets/'+file);
+  texture.colorSpace = T.SRGBColorSpace;
+  // Center the wider photograph inside the shared opening without stretching it.
+  const geometry = new T.PlaneGeometry(width,height);
+  const uv = geometry.attributes.uv;
+  const visibleWidth = openingAspect / aspect;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setX(i, .5 + (uv.getX(i) - .5) * visibleWidth);
+  }
+  const photo = new T.Mesh(
+    geometry,
+    new T.MeshBasicMaterial({map:texture}),
+  );
+  photo.position.set(x,2.13,-2.852);
+  scene.add(photo);
+  label(name,.46,.06,x,1.806,-2.852,scene,'#f0ebe1','#211a15',53,'Georgia',600);
 }
+
 function desk(x,z,s=1){box(1.3*s,.065,.7*s,wood,x,.76,z);for(const a of [-1,1])for(const b of [-1,1])box(.04,.73,.04,dark,x+a*.55*s,.37,z+b*.27*s);}
 for(let i=0;i<3;i++){desk(-1.6+i*1.65,-1.8,.8);box(.48,.04,.42,wood,-1.6+i*1.65,.44,-1.17);box(.48,.35,.035,wood,-1.6+i*1.65,.65,-.98);for(const dx of [-.20,.20])for(const dz of [-.16,.16])box(.028,.42,.028,dark,-1.6+i*1.65+dx,.21,-1.17+dz);for(const dx of [-.20,.20])box(.025,.36,.025,dark,-1.6+i*1.65+dx,.61,-.98);}
 box(2.25,.085,1.08,wood,.05,.8,.1);for(const a of [-1,1])for(const b of [-1,1])box(.065,.77,.065,dark,.05+a*.95,.39,.1+b*.42);
@@ -340,7 +414,7 @@ screwGeometry.setIndex([...shaftIndices,...ridgeIndices]);
 screwGeometry.addGroup(0,shaftIndices.length,0);
 screwGeometry.addGroup(shaftIndices.length,ridgeIndices.length,1);
 shaftGeometry.dispose();ridgeGeometry.dispose();
-const screw=new T.Mesh(screwGeometry,[screwSteel,threadSteel]);screw.castShadow=true;screw.receiveShadow=true;screwAssembly.add(screw);
+const screw=new T.Mesh(screwGeometry,[screwSteel,threadSteel]);screwAssembly.add(screw);
 const screwHandle=new T.Group();screwHandle.position.x=.0205;screwAssembly.add(screwHandle);
 const knurled=new T.MeshStandardMaterial({color:0x899598,metalness:.65,roughness:.45});
 const sensorKnob=cyl(.0085,.007,screwSteel,0,0,0,screwHandle,24);sensorKnob.rotation.z=Math.PI/2;
@@ -352,7 +426,7 @@ for(let k=0;k<16;k++){
 let screwTravel=0,screwTarget=0,lastClampShape=0;function setSensorLock(v){sensorLocked=v;screwTarget=v?0:1;status(v?'Датчик закреплён.':'Винт ослаблен. Перетащите датчик по стойке.');}
 pick(screwHandle,'Рифлёная рукоятка лазерного датчика · ослабить / затянуть',()=>setSensorLock(!sensorLocked),'screw');
 pick(screw,'Регулировочный винт лазерного датчика · повернуть',()=>setSensorLock(!sensorLocked));
-pick(sensor,'Лазерный датчик · ослабьте винт и перемещайте',null,'sensor');
+pick(sensor,'Датчик · нажмите для точной настройки или перетащите при ослабленном винте',openSensorSettings,'sensor');
 // A single straight pointer joins the collar to the graduation. The thin
 // ruler sits nearly flush with the post, so only a shallow depth slope is needed.
 const marker=new T.Group();sensor.add(marker);
@@ -377,24 +451,24 @@ const plugMetal=new T.MeshStandardMaterial({color:0xaeb8b6,metalness:.78,roughne
 const displayDark=new T.MeshStandardMaterial({color:0x061e10,metalness:.06,roughness:.32});
 const litGreen=new T.MeshBasicMaterial({color:0xb0eb9a}),dimGreen=new T.MeshBasicMaterial({color:0x21412b});
 function roundedShape(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
-function roundedPart(w,h,d,r,mat,x,y,z,parent=meter){const m=new T.Mesh(new T.ExtrudeGeometry(roundedShape(w,h,r),{depth:d,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:2,curveSegments:5}),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function roundedPart(w,h,d,r,mat,x,y,z,parent=meter){const m=new T.Mesh(new T.ExtrudeGeometry(roundedShape(w,h,r),{depth:d,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:2,curveSegments:5}),mat);m.position.set(x,y,z);parent.add(m);return m;}
 // The aluminium shell and its four feet occupy the original table footprint.
 const shellShape=roundedShape(.39,.20,.018),shellPowerBore=new T.Path();
 shellPowerBore.absarc(-.121,-.062,.00325,0,Math.PI*2,true);shellShape.holes.push(shellPowerBore);
 const shell=new T.Mesh(new T.ExtrudeGeometry(shellShape,{depth:.19,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:2,curveSegments:5}),caseMetal);
-shell.position.set(0,.025,-.095);shell.castShadow=true;shell.receiveShadow=true;meter.add(shell);
-for(const x of [-.152,.152])for(const z of [-.066,.066]){const foot=cyl(.015,.034,rubber,x,-.094,z,meter,20);foot.castShadow=true;}
+shell.position.set(0,.025,-.095);meter.add(shell);
+for(const x of [-.152,.152])for(const z of [-.066,.066]){const foot=cyl(.015,.034,rubber,x,-.094,z,meter,20);}
 const frontTrimShape=roundedShape(.375,.188,.015),trimDcHole=new T.Path();
 trimDcHole.absarc(-.121,-.062,.0063,0,Math.PI*2,true);frontTrimShape.holes.push(trimDcHole);
 const frontTrim=new T.Mesh(new T.ExtrudeGeometry(frontTrimShape,{depth:.003,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:2,curveSegments:5}),caseEdge);
-frontTrim.position.set(0,.025,.097);frontTrim.castShadow=true;frontTrim.receiveShadow=true;meter.add(frontTrim);
+frontTrim.position.set(0,.025,.097);meter.add(frontTrim);
 const panelShape=roundedShape(.358,.174,.010);
 const powerAperture=new T.Path();powerAperture.absarc(-.130,-.018,.0126,0,Math.PI*2,true);
 panelShape.holes.push(powerAperture);
 const dcAperture=new T.Path();dcAperture.absarc(-.121,-.062,.0063,0,Math.PI*2,true);
 panelShape.holes.push(dcAperture);
 const panelFace=new T.Mesh(new T.ExtrudeGeometry(panelShape,{depth:.002,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:2,curveSegments:5}),panelBlack);
-panelFace.position.set(0,.025,.102);panelFace.castShadow=true;panelFace.receiveShadow=true;meter.add(panelFace);
+panelFace.position.set(0,.025,.102);meter.add(panelFace);
 roundedPart(.369,.182,.002,.013,caseEdge,0,.025,-.103);
 // Rear ventilation is recessed into the rear plate; the top and sides stay smooth.
 for(const y of [.060,.026,-.008])for(let i=0;i<22;i++)roundedPart(.0037,.024,.0007,.0018,ventBlack,-.122+i*.0116,y,-.106);
@@ -412,7 +486,7 @@ function faceText(s,w,h,x,y,z=.110,size=28,bg='#24292d',fg='#e8ece8',parent=mete
 }
 faceText('ЛАБОРАТОРНЫЙ\nСЕКУНДОМЕР',.090,.025,-.072,.095,.111,26);
 faceText('МЛ-01',.052,.024,.025,.095,.111,50);
-faceText('Опыт\n«Колесо Максвелла»',.092,.025,.113,.095,.111,23);
+faceText('Опыт\n«Маятник Максвелла»',.092,.025,.113,.095,.111,23);
 const fineRule=new T.MeshBasicMaterial({color:0xd9dfdd});
 for(const x of [-.020,.062])box(.0007,.022,.0003,fineRule,x,.095,.1058,meter);
 // Each digit is composed of seven shallow solid segments; only its illumination changes.
@@ -466,7 +540,7 @@ powerSeat.position.set(-.130,.007,.1052);meter.add(powerSeat);
 const powerRecess=cyl(.0125,.0005,rubber,-.130,.007,.1017,meter,28);powerRecess.rotation.x=Math.PI/2;
 const powerCap=new T.Group();powerCap.position.set(-.130,.007,0);meter.add(powerCap);
 const powerButton=cyl(.011,.008,new T.MeshStandardMaterial({color:0xc83022,metalness:.28,roughness:.43}),0,0,.105,powerCap,24);powerButton.rotation.x=Math.PI/2;
-pick(powerCap,'Питание прибора',()=>$('#power').click());
+pick(powerCap,'Питание прибора',togglePower);
 const powerLockedZ=-.0036,powerBottomZ=-.0067;
 let powerPressTarget=0,powerVisualState=power,powerPhase='idle',powerPhaseTime=0,powerPhaseStart=0;
 const powerInk=new T.MeshBasicMaterial({color:0xf4f5ef});
@@ -479,8 +553,8 @@ powerLamp.position.set(-.130,.022,.1055);meter.add(powerLamp);
 box(.0007,.039,.0003,fineRule,-.095,.014,.1058,meter);
 const buttonGray=new T.MeshStandardMaterial({color:0x697175,metalness:.23,roughness:.48});
 faceButton(-.049,.014,.061,.023,'ГОТОВ',buttonGray,prepare);
-faceButton(.037,.014,.078,.023,'СТАРТ/СТОП',new T.MeshStandardMaterial({color:0xbd3024,metalness:.27,roughness:.43}),()=>$('#release').click());
-faceButton(.123,.014,.060,.023,'СБРОС',buttonGray,()=>$('#reset').click());
+faceButton(.037,.014,.078,.023,'СТАРТ/СТОП',new T.MeshStandardMaterial({color:0xbd3024,metalness:.27,roughness:.43}),release);
+faceButton(.123,.014,.060,.023,'СБРОС',buttonGray,resetMeter);
 function panelOutline(w,h,r,x,y,gap){
  const t=.00065,z=.1058,top=h/2,bottom=-h/2,side=w/2;
  box(w-2*r,t,.0003,fineRule,x,y+bottom,z,meter);
@@ -502,7 +576,7 @@ const modeLamps=[];for(const y of [.070,.056]){
 }
 faceText('Время спуска',.076,.010,.130,.070,.111,32);
 faceText('Интервал',.068,.010,.124,.056,.111,33);
-faceButton(.115,.042,.061,.011,'РЕЖИМ',buttonGray,()=>$('#meter-mode').click());
+faceButton(.115,.042,.061,.011,'РЕЖИМ',buttonGray,toggleMeterMode);
 panelOutline(.322,.044,.007,0,-.033,.090);
 faceText('ПОДКЛЮЧЕНИЯ',.094,.010,0,-.011,.111,30);
 const cableMeshes={},plugObjects={},plugTargets={},plugRests={},plugPhases={};let plugDrag=null,spareDrag=null;
@@ -519,7 +593,7 @@ for(const [index,name] of ['power','start','sensor'].entries()){
   hole.absarc(0,0,.0048,0,Math.PI*2,true);dcShape.holes.push(hole);
   const housingMat=new T.MeshStandardMaterial({color:0x111313,metalness:.06,roughness:.84,side:T.DoubleSide});
   socket=new T.Mesh(new T.ExtrudeGeometry(dcShape,{depth:.00135,bevelEnabled:true,bevelSize:.00028,bevelThickness:.00025,bevelSegments:3,curveSegments:48}),housingMat);
-  socket.position.set(x,y,.10455);socket.castShadow=true;socket.receiveShadow=true;meter.add(socket);
+  socket.position.set(x,y,.10455);meter.add(socket);
   // Fine raised perimeter moulding, integral with the compact square housing.
   const framePath=roundedShape(.0135,.0135,.00145).getPoints(48).map(p=>new T.Vector3(x+p.x,y+p.y,.10695));
   const frame=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(framePath,true),framePath.length,.00016,5,true),socketBlack);
@@ -528,11 +602,11 @@ for(const [index,name] of ['power','start','sensor'].entries()){
   // Its bore clears the plug's plastic neck while leaving the barrel seated inside.
   const lipProfile=[[.0037,.1061],[.00475,.1061],[.00475,.10745],[.00455,.1077],[.0038,.1077],[.0037,.10745]];
   const lip=new T.Mesh(new T.LatheGeometry(lipProfile.map(([r,z])=>new T.Vector2(r,z-.1061)),48),housingMat);
-  lip.rotation.x=Math.PI/2;lip.position.set(x,y,.1061);lip.castShadow=true;meter.add(lip);
+  lip.rotation.x=Math.PI/2;lip.position.set(x,y,.1061);meter.add(lip);
   // A flared entry leads to a 5.72 mm bore around the 5.5 mm plug barrel.
   const cupProfile=[[0,.0898],[.00286,.0898],[.00286,.0987],[.00310,.0990],[.00310,.1036],[.0035,.1049],[.0048,.1061]];
   const cup=new T.Mesh(new T.LatheGeometry(cupProfile.map(([r,z])=>new T.Vector2(r,z-.0898)),48),new T.MeshStandardMaterial({color:0x090a0a,metalness:0,roughness:.95,side:T.DoubleSide}));
-  cup.rotation.x=Math.PI/2;cup.position.set(x,y,.0898);cup.receiveShadow=true;meter.add(cup);
+  cup.rotation.x=Math.PI/2;cup.position.set(x,y,.0898);meter.add(cup);
   const innerRim=new T.Mesh(new T.TorusGeometry(.00477,.00016,8,48),socketBlack);
   innerRim.position.set(x,y,.10675);meter.add(innerRim);
   // Axial metal pin with a rounded nose, rooted in the rear contact carrier.
@@ -711,7 +785,7 @@ mainsRun.add(new T.CubicBezierCurve3(
  new T.Vector3(3.60,-.004,-.72),new T.Vector3(3.84,-.004,-.72),
  new T.Vector3(3.80,.67,-.72),new T.Vector3(3.897,.67,-.72)));
 const mainsWire=new T.Mesh(new T.TubeGeometry(mainsRun,320,.0035,10,false),mainsCableMat);
-mainsWire.castShadow=true;scene.add(mainsWire);
+scene.add(mainsWire);
 const wireMaterials=[new T.MeshStandardMaterial({color:0x202428,roughness:.78}),new T.MeshStandardMaterial({color:0xc6382b,roughness:.72}),new T.MeshStandardMaterial({color:0x27804a,roughness:.74})];
 function setPlugStateTarget(name){
  const index=['power','start','sensor'].indexOf(name),p=plugTargets[name];
@@ -778,23 +852,32 @@ function syncCables(){
   }else{
    pts.push(new T.Vector3(outer-.06,.847,front),new T.Vector3(outer,.847,front-.06));
    pts.push(new T.Vector3(outer,.847,rear+.07),new T.Vector3(outer-.07,.847,rear),new T.Vector3(lane+.10,.847,rear),new T.Vector3(lane,.847,rear+.06),new T.Vector3(lane,.847,-.22),new T.Vector3(lane,.92,-.055));
-   if(name==='start')pts.push(new T.Vector3(lane,1.90,-.055),new T.Vector3(.015,1.965,-.055),new T.Vector3(cx,1.965,-.055),new T.Vector3(cx,1.89,-.034));
-   else{
-    const jack=sensor.localToWorld(sensorJackLocal.clone()),rise=1.97-jack.y;
-    const upper=new T.Vector3(-.57,1.97,-.055);
-    pts.push(new T.Vector3(lane,1.90,-.055),new T.Vector3(.015,1.97,-.055),upper);
-    // The movable part is formed from two tangent-matched spatial curves.
-    // Its first millimetres leave the rear socket nearly along its normal;
-    // the broad loop above supplies slack over the full height adjustment.
-    const loop=new T.Vector3(jack.x,jack.y+.060,-.055);
-    const upperBend=new T.CubicBezierCurve3(upper,
-     new T.Vector3(-.57,1.97-.22*rise,-.085),
-     new T.Vector3(jack.x,jack.y+.095,-.085),loop);
-    const socketBend=new T.CubicBezierCurve3(loop,
-     new T.Vector3(jack.x,jack.y+.025,-.025),
-     new T.Vector3(jack.x,jack.y+.002,-.018),jack);
-    for(let k=1;k<=14;k++)pts.push(upperBend.getPoint(k/14));
-    for(let k=1;k<=10;k++)pts.push(socketBend.getPoint(k/10));
+   // The red lead runs just below the mounting plate and enters the rear of its gland.
+   if(name==='start'){
+    pts.push(
+     new T.Vector3(lane,1.850,-.055),
+     new T.Vector3(.055,1.906,-.056),
+     new T.Vector3(.008,1.921,-.057),
+     new T.Vector3(-.133,1.921,-.057),
+     new T.Vector3(cx+.030,1.917,-.063),
+     new T.Vector3(cx+.009,1.916,-.061),
+     new T.Vector3(cx,1.916,-.0505),
+    );
+   }else{
+    // Behind the crossbeam, with clearance above the latch plate and slack at the sensor.
+    const jack=sensor.localToWorld(sensorJackLocal.clone());
+    pts.push(
+     new T.Vector3(lane,1.873,-.045),
+     new T.Vector3(.059,1.945,-.036),
+     new T.Vector3(-.018,1.971,-.032),
+     new T.Vector3(-.407,1.971,-.032),
+     new T.Vector3(jack.x+.035,1.945,-.041),
+     new T.Vector3(jack.x,1.880,-.054),
+     new T.Vector3(jack.x,jack.y+.065,-.054),
+     new T.Vector3(jack.x,jack.y+.019,-.041),
+     new T.Vector3(jack.x,jack.y,-.014),
+     jack,
+    );
    }
   }
   const curve=new T.CatmullRomCurve3(pts,false,'centripetal');
@@ -806,11 +889,132 @@ function syncCables(){
     return target;
    }
   }():curve;
-  const mesh=new T.Mesh(new T.TubeGeometry(cableCurve,name==='power'?240:150,.0025,name==='power'?8:6,false),wireMaterials[i]);mesh.castShadow=true;scene.add(mesh);cableMeshes[name]=mesh;
+  const mesh=new T.Mesh(new T.TubeGeometry(cableCurve,name==='power'?240:150,.0025,name==='power'?8:6,false),wireMaterials[i]);scene.add(mesh);cableMeshes[name]=mesh;
  }
 }
 for(const y of [1.12,1.78])box(.07,.012,.025,metal,-.60,y,.005);
-const plate=label('ПАСПОРТ КОЛЕСА\nm = 0,400 кг   r = 4,00 мм\nR = 65 мм   g = 9,81 м/с²',.37,.14,-.77,.8478,.35,scene,'#f4efdb','#364c3c',26);plate.rotation.x=-Math.PI/2;pick(plate,'Паспорт · характеристики установки',()=>openHelp('Паспорт'));
+const passportCanvas = document.createElement('canvas');
+passportCanvas.width = 2048;
+passportCanvas.height = 1152;
+const passportInk = passportCanvas.getContext('2d');
+const passportTexture = new T.CanvasTexture(passportCanvas);
+passportTexture.colorSpace = T.SRGBColorSpace;
+
+const passportRows = [
+  ['Масса сборки', 'm', '0,400 кг'],
+  ['Радиус оси', 'r', '4,00 мм'],
+  ['Внешний радиус', 'R', '65 мм'],
+  ['Ускорение свободного падения', 'g', '9,81 м/с²'],
+];
+
+function paintPassport(family) {
+  const ink = passportInk;
+  const left = 96, right = 1952, top = 260, rowHeight = 198;
+  const symbolLeft = 1280, valueLeft = 1488;
+  const bottom = top + passportRows.length*rowHeight;
+  const labelX = left+24;
+  ink.fillStyle = '#f7f5eb';
+  ink.fillRect(0,0,2048,1152);
+  ink.strokeStyle = '#34464b';
+  ink.lineWidth = 9;
+  ink.strokeRect(36,36,1976,1080);
+
+  ink.fillStyle = '#20262B';
+  ink.textBaseline = 'middle';
+  ink.textAlign = 'center';
+  ink.font = `700 98px ${family}`;
+  ink.fillText('ПАСПОРТ МАЯТНИКА',1024,152);
+
+  ink.strokeStyle = '#8b938f';
+  ink.lineWidth = 4;
+  ink.beginPath();
+  for (const x of [symbolLeft,valueLeft]) {
+    ink.moveTo(x,top);
+    ink.lineTo(x,bottom);
+  }
+  for (let i=0; i<=passportRows.length; i++) {
+    const y = top+i*rowHeight;
+    ink.moveTo(left,y);
+    ink.lineTo(right,y);
+  }
+  ink.stroke();
+
+  // Fit the longest name first, then use one size for every cell.
+  const preferredSize = 88;
+  ink.font = `400 ${preferredSize}px ${family}`;
+  const nameWidth = Math.max(...passportRows.map(([name]) => ink.measureText(name).width));
+  const size = Math.min(preferredSize,Math.floor(preferredSize*(symbolLeft-labelX-24)/nameWidth));
+  const regular = `400 ${size}px ${family}`;
+  const italic = `italic 400 ${size}px ${family}`;
+  passportRows.forEach(([name,symbol,value],index) => {
+    const y = top+(index+.5)*rowHeight;
+    ink.font = regular;
+    ink.textAlign = 'left';
+    ink.fillText(name,labelX,y);
+    ink.textAlign = 'center';
+    ink.font = italic;
+    ink.fillText(symbol,(symbolLeft+valueLeft)/2,y);
+    ink.font = regular;
+    ink.fillText(value,(valueLeft+right)/2,y);
+  });
+  passportTexture.needsUpdate = true;
+}
+
+paintPassport('Arial, sans-serif');
+const passportFonts = [
+  new FontFace('PT Sans','url("./fonts/PT_Sans-Web-Regular.ttf")',{weight:'400'}),
+  new FontFace('PT Sans','url("./fonts/PT_Sans-Web-Bold.ttf")',{weight:'700'}),
+  new FontFace('PT Sans','url("./fonts/PT_Sans-Web-Italic.ttf")',{weight:'400',style:'italic'}),
+];
+Promise.all(passportFonts.map(font => font.load())).then(fonts => {
+  fonts.forEach(font => document.fonts.add(font));
+  paintPassport('"PT Sans", sans-serif');
+}).catch(error => console.warn('Не удалось загрузить PT Sans для паспорта.',error));
+
+const passportStand = new T.Group();
+passportStand.position.set(-.81,.8425,.46);
+scene.add(passportStand);
+const passportBaseHeight = .006;
+box(.33,passportBaseHeight,.153,dark,0,passportBaseHeight/2,.001,passportStand);
+
+const passportFace = new T.Group();
+
+passportFace.scale.setScalar(.83);
+passportFace.rotation.x = -38*Math.PI/180;
+passportStand.add(passportFace);
+const passportFaceHeight = .269;
+const passportFaceDepth = .012;
+passportFace.position.y = passportBaseHeight + passportFace.scale.y * (
+  passportFaceHeight/2*Math.cos(passportFace.rotation.x)
+  - passportFaceDepth/2*Math.sin(passportFace.rotation.x)
+);
+box(.47,passportFaceHeight,passportFaceDepth,dark,0,0,0,passportFace);
+
+// Use the two rear corners of the tilted board as the brace's contact edge.
+passportFace.updateMatrix();
+const rearCorner = y => new T.Vector3(0,y,-passportFaceDepth/2).applyMatrix4(passportFace.matrix);
+const rearBottom = rearCorner(-passportFaceHeight/2);
+const rearTop = rearCorner(passportFaceHeight/2);
+const passportBraceProfile = new T.Shape();
+passportBraceProfile.moveTo(rearTop.z,passportBaseHeight);
+passportBraceProfile.lineTo(rearBottom.z,passportBaseHeight);
+passportBraceProfile.lineTo(rearTop.z,rearTop.y);
+passportBraceProfile.closePath();
+const passportBrace = new T.Mesh(
+  new T.ExtrudeGeometry(passportBraceProfile,{depth:.052,bevelEnabled:false}),
+  dark,
+);
+passportBrace.rotation.y = -Math.PI/2;
+passportBrace.position.x = .026;
+passportStand.add(passportBrace);
+
+const plate = new T.Mesh(
+  new T.PlaneGeometry(.46,.25875),
+  new T.MeshBasicMaterial({map:passportTexture}),
+);
+plate.position.z = .0065;
+passportFace.add(plate);
+pick(plate,'Паспорт · характеристики установки',()=>openHelp('Паспорт'));
 const spareGroups=[];
 for(let k=0;k<3;k++){
  const stand=new T.Group();stand.position.set(.27+k*.17,.945,-.185);scene.add(stand);
@@ -957,7 +1161,7 @@ renderer.domElement.onpointermove=e=>{
   if(drag==='sensor'){setH(h+dy*factor);syncCables();}
  }else{
   hover=hit(e);const tip=$('#tooltip');
-  if(hover){const r=$('.scene-area').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+12,r.width-260)+'px';tip.style.top=e.clientY-r.top+18+'px';tip.textContent=hover.userData.label;renderer.domElement.style.cursor=hover.userData.drag?'grab':'pointer';}
+  if(hover){const r=$('.scene-area').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-260))+'px';tip.style.top=e.clientY-r.top+18+'px';tip.textContent=hover.userData.label;renderer.domElement.style.cursor=hover.userData.drag?'grab':'pointer';}
   else{tip.style.display='none';renderer.domElement.style.cursor='default';}
  }
  prev={x:e.clientX,y:e.clientY};
@@ -977,28 +1181,43 @@ renderer.domElement.onpointerup=e=>{
  if(drag==='spare'&&spareDrag){const {object,index,active}=spareDrag;if(active){const point=new T.Vector3();hitPlane(e,top,point);if(point.distanceTo(new T.Vector3(cx,top,0))<.25)changeWheel(index);else status('Поднесите ось к верхнему креплению.');object.position.set(0,0,0);}else changeWheel(index);spareDrag=null;}
  if(drag==='wheel'){if(motion.x<.012){lift();}else{running=true;motion.t=0;motion.v=0;samples=[];status('Свободное движение после ручного отпускания. Для измерения запустите из фиксатора.');}}
  if(drag==='screw'&&down){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)down.o?.userData.action?.();else status(sensorLocked?'Датчик закреплён.':'Винт ослаблен. Перетащите датчик по стойке.');}
- else if(!drag&&down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)down.o?.userData.action?.();
+ else if((!drag||drag==='sensor')&&down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)down.o?.userData.action?.();
  drag=null;down=null;
 };
 renderer.domElement.onpointercancel=e=>{powerPressTarget=power?powerLockedZ:0;for(const m of buttonMotions)m.target=0;if(plugDrag?.active){const name=plugDrag.name;plugRests[name].copy(restingPlugPosition(e,name,plugObjects[name].position));
  if(plugDrag.pulling){plugPhases[name]='withdraw';plugTargets[name].set(plugObjects[name].position.x,plugObjects[name].position.y,.153);}
  else{plugPhases[name]=null;plugTargets[name].copy(plugRests[name]);}}
  drag=null;plugDrag=null;down=null;};
+renderer.domElement.addEventListener('pointerleave',()=>{$('#tooltip').style.display='none';});
 renderer.domElement.onwheel=e=>{e.preventDefault();cameraFlight=null;distance=Math.max(.35,Math.min(8,distance*Math.exp(e.deltaY*.001)));};
 renderer.domElement.ondblclick=e=>{if(hit(e))return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);const h=hits.find(v=>v.object.isMesh&&v.distance<12);if(h)focusView(h.point,Math.max(.45,Math.min(distance,1.2)));};
 const help={
-'Начало':`<h3>Один опыт — шесть действий</h3><ol><li>Проверьте три подключения прибора. Зелёная отметка означает подключённый кабель. Разъёмы кликабельны и в сцене, и на панели.</li><li>Включите питание. Поднимите колесо к верхнему фиксатору.</li><li>Ослабьте винт датчика, переместите его вдоль стойки и затяните винт. Измерьте путь по линейке.</li><li>Нажмите «Подготовка». Отсчёт ещё не идёт.</li><li>Нажмите красный рычаг фиксатора. Освобождение запускает движение и сигнал «Старт».</li><li>Перепишите время с дисплея в тетрадь. Поднимите колесо для следующего опыта.</li></ol><p>На компьютере: ЛКМ — детали; ЛКМ по пустому месту — вращение; СКМ — перемещение вида; колёсико — масштаб; двойной щелчок по неинтерактивному объекту — фокусировка. На сенсорном экране: перетаскивание пустого места вращает камеру; кнопки крупного вида помогают рассмотреть прибор. Панель справа повторяет органы управления установки.</p><p>Кнопка «Поднять и закрепить» — удобное учебное действие. Также можно перетащить колесо вручную. Вне верхнего положения отпускание мыши освобождает колесо; фиксатор там отсутствует.</p>`,
+'Начало':`<h3>Один опыт — шесть действий</h3><ol><li>Проверьте три подключения прибора. Вставленные штекеры видны на передней панели МЛ-01. Для подключения поднесите штекер к соответствующему гнезду.</li><li>Включите питание. Поднимите колесо к верхнему фиксатору.</li><li>Ослабьте винт датчика, переместите его вдоль стойки и затяните винт. Измерьте путь по линейке.</li><li>Нажмите «ГОТОВ» на МЛ-01. Отсчёт ещё не идёт.</li><li>Нажмите красный рычаг фиксатора. Освобождение запускает движение и сигнал «Старт».</li><li>Перепишите время с дисплея в тетрадь. Поднимите колесо для следующего опыта.</li></ol><p>На компьютере: ЛКМ — детали; ЛКМ по пустому месту — вращение; СКМ — перемещение вида; колёсико — масштаб; двойной щелчок по неинтерактивному объекту — фокусировка. На сенсорном экране: перетаскивание пустого места вращает камеру; кнопки крупного вида помогают рассмотреть прибор. Пользуйтесь кнопками и разъёмами МЛ-01 в сцене. Чтобы лучше рассмотреть прибор, откройте «Вид → Прибор крупно».</p><p>Для нового опыта перетащите колесо к верхнему фиксатору и дождитесь, пока захваты закроются. Вне верхнего положения отпускание мыши освобождает колесо; фиксатор там отсутствует.</p>`,
 'Теория':`<h3>Две нити, поступательное движение и вращение</h3><p>Для каждой нити натяжение равно T. Масса m и момент инерции I относятся к колесу вместе с осью. При отсутствии проскальзывания v = rω и a = rα.</p><div class="formula">mg − 2T = ma &nbsp; · &nbsp; 2Tr = Iα</div><div class="formula">a = g / (1 + I / mr²)</div><p>Для первого спуска из состояния покоя: h = at²/2. Отсюда:</p><div class="formula">I = mr² (gt² / 2h − 1)</div><p>При выбранном нуле потенциальной энергии внизу Eₚ = mg(L − x), Eₖ = mv²/2 + Iω²/2. В идеальном режиме полная энергия постоянна.</p><p>Момент инерции зависит от распределения массы: I = ∫ρ² dm. Чем дальше масса от оси, тем больше I. У одинаковых по массе колёс с одним радиусом оси большее I означает меньшее ускорение.</p><h3>Разворот</h3><p>При полном разматывании нитей поступательная скорость меняет направление, нити наматываются с другой стороны. Направление вращения непосредственно при нижнем развороте сохраняется. У верхней точки колесо замедляется до нуля и начинает очередной спуск.</p>`,
 'Работы':`<h3>01. Определение момента инерции</h3><p>Идеальный режим, время спуска. Выберите не менее пяти положений датчика. Для каждого измерьте h и t. Рассчитайте a и I. Повторите один опыт несколько раз, сравните показания. Предлагаемая таблица: № | h, м | t, с | a, м/с² | I, кг·м². Число измерений — рекомендация, а не требование отсутствующей методички по этой установке.</p><h3>02. Сохранение энергии</h3><p>Переключите прибор на время прохождения луча. Ось диаметром d = 8,00 мм пересекает луч. Измеряется Δt между появлением и исчезновением отражённого сигнала. Средняя скорость v̄ = d/Δt равна мгновенной скорости в середине этого временного интервала при постоянном ускорении. Для идеального спуска xₘ = h − aΔt²/8. Используйте I, определённый в работе 01, чтобы рассчитать энергии. Сравните их сумму с mgL с учётом погрешностей. Приближение xₘ ≈ h допустимо только при пренебрежимо малой поправке. Графики программы показывают расчётную модель.</p><h3>03. Равноускоренное движение</h3><p>Запишите время первого спуска при разных h. Постройте h(t²): идеальная зависимость — прямая, её наклон a/2. Дополнительно постройте h(t).</p><h3>04. Распределение массы</h3><p>Сравните три колеса при одинаковом h. Общая масса, внешний радиус и радиус оси одинаковы. По времени определите I каждого колеса и объясните различия.</p><h3>05. Потери энергии</h3><p>Выберите режим с потерями. Наблюдайте последовательные верхние точки. Замедление и пауза помогают увидеть верхние точки. Если отсчёт по шкале равен xₙ, высота над нижней точкой Hₙ = L − xₙ. В верхней точке Eₙ = mgHₙ. Потеря за цикл ΔE = mg(Hₙ − Hₙ₊₁). Идеальную формулу определения I к этому режиму без поправок не применяйте.</p>`,
 'Паспорт':`<table><tr><th>Параметр</th><th>Значение</th></tr><tr><td>Масса сборки каждого колеса</td><td>(0,4000 ± 0,0005) кг</td></tr><tr><td>Эффективный радиус наматывания</td><td>(4,000 ± 0,005) мм</td></tr><tr><td>Диаметр измерительной части оси</td><td>(8,00 ± 0,01) мм</td></tr><tr><td>Внешний радиус</td><td>65 мм</td></tr><tr><td>Ход центра оси</td><td>650 мм</td></tr><tr><td>Ускорение свободного падения модели</td><td>9,81 м/с² — заданная константа</td></tr><tr><td>Линейка</td><td>0–700 мм; деление 1 мм; погрешность отсчёта ±0,5 мм</td></tr><tr><td>Секундомер МЛ–01</td><td>0–999,999 с; шаг 0,001 с</td></tr><tr><td>Режим прохождения луча</td><td>0–99,9999 с; шаг 0,0001 с</td></tr></table><p>По правилу данного пособия приборную погрешность цифрового отсчёта принимаем равной единице младшего разряда. Все характеристики — паспорт виртуальной установки, не характеристики конкретного серийного прибора.</p><p>Ноль шкалы пути совпадает с исходной высотой центра оси. Луч и указатель датчика находятся на отметке h. При движении вниз отражение появляется при пути центра h − r, центр оси проходит уровень луча при пути h, а отражение исчезает при h + r. Секундомер времени спуска фиксирует событие в центре; режим прохождения луча измеряет интервал для пути 2r = 8 мм.</p><details><summary>Теоретические моменты инерции для проверки</summary><p>Диск: 0,000840; спицы: 0,001180; обод: 0,001520 кг·м². Значения включают ось; визуальные формы — схематические представления распределения массы.</p></details>`,
 'Погрешности':`<h3>Обработка в тетради</h3><p>Для независимых неопределённостей используйте распространение по частным производным:</p><div class="formula">δI² = (Iδm/m)² + (2Iδr/r)² + (mr²gtδt/h)² + (mr²gt²δh/2h²)²</div><p>Здесь g задано точно. Если в вашей работе g имеет погрешность, добавляется (mr²t²δg/2h)². Формула предполагает независимые вклады; интерпретацию доверительной вероятности согласуйте с преподавателем. При разности двух отсчётов высоты учитываются оба отсчёта.</p><p>Повторения идеального опыта могут дать одинаковый результат. Случайный шум специально не добавляется, но разрешение приборов остаётся конечным. Нельзя объявлять нулевую общую погрешность только потому, что нет разброса повторений.</p><p>По общему пособию: сначала округлите погрешность до одной значащей цифры, затем результат — до того же разряда. В таблицах и на осях укажите единицы СИ. Доверительная вероятность 90% и пять повторений в работе Обербека относятся именно к той работе.</p>`,
 'Модель':`<h3>Границы применимости</h3><p>Нити невесомы, нерастяжимы, не проскальзывают; эффективный радиус наматывания постоянен. Равенство натяжений удерживает ось горизонтально. Внешние размеры визуальных деталей упрощены ради быстродействия; нитяная намотка изображается схематично.</p><p>Идеальная модель использует точные участки равноускоренного движения. Нижний разворот представлен мгновенной сменой вертикальной скорости с сохранением энергии. Это предельное приближение: краткий реальный процесс деформации нитей не моделируется. График скорости в этой точке имеет скачок; ускорение разворота не описывается постоянным a.</p><p>Режим потерь: постоянное обобщённое сопротивление F = 0,02mg против движения и коэффициент восстановления вертикальной скорости e = 0,90 при нижнем развороте; вращение связано с движением. Потери сосредоточены в этих двух механизмах. Когда остаточная высота меньше 0,5 мм, движение считается остановившимся. Это учебная модель, не калибровка реальной установки.</p><p>Пауза и замедление управляют физическим временем. При скрытой вкладке симуляция приостанавливается. Изменение колеса или режима начинает новый опыт. Перемещение датчика, отключение кабеля и ручной захват во время отсчёта делают измерение недействительным.</p>`,
-'Помощь':`<h3>Почему не работает?</h3><ul><li>Дисплей выключен: подключите питание и нажмите кнопку питания.</li><li>Колесо движется, таймер не запущен: проверьте вход «Старт», закрепите колесо и нажмите «Подготовка» до освобождения.</li><li>Таймер не остановился: проверьте подключение датчика. Повторные пересечения после нижнего разворота не завершают измерение первого спуска.</li><li>Датчик не перемещается: ослабьте его винт или откройте настройку датчика.</li><li>Смена колеса недоступна: сначала поднимите и закрепите текущее колесо.</li><li>Движение остановлено: снимите паузу. При больших потерях колесо останавливается естественно.</li></ul><p>«Общий вид» возвращает камеру, «Прибор крупно» приближает дисплей. Экономный режим ограничивает разрешение и частоту кадров до 30 в секунду.</p>`,
-'О программе':`<h3>Виртуальная лаборатория «Колесо Максвелла»</h3><p>Версия 1.0.13. Учебная модель для самостоятельных измерений и расчётов в тетради.</p><p><b>Создатели и учебное заведение:</b> сведения будут добавлены позднее.</p><h3>Источники</h3><p>«Механика и термодинамика», методическое пособие НГТУ, предоставленное пользователем: введение В3–В7, лабораторная работа №3 (маятник Обербека). Собственное описание проекта «Колесо Максвелла».</p><p><a href="https://www.3bscientific.com/us/maxwell-s-wheel-1000790-u8408305-3b-scientific,p_576_1993.html" target="_blank" rel="noopener">3B Scientific: принцип действия колеса Максвелла</a>. Собственная конструкция, не цифровая копия серийного прибора.</p><p>Портреты на стене: <a href="https://commons.wikimedia.org/wiki/File:Einstein_1921_by_F_Schmutzer.jpg" target="_blank" rel="noopener">Альберт Эйнштейн, снимок Фердинанда Шмуцера, 1921</a> и <a href="https://commons.wikimedia.org/wiki/File:GodfreyKneller-IsaacNewton-1689.jpg" target="_blank" rel="noopener">Исаак Ньютон, живописный портрет по Готфриду Кнеллеру, 1689</a>. Оба изображения предоставлены Wikimedia Commons как общественное достояние.</p><p>Меловая надпись: шрифт Caveat, <a href="fonts/Caveat-OFL.txt">лицензия SIL OFL</a>. Графика: Three.js, MIT, <a href="vendor/LICENSE.txt">лицензия</a>. Геометрия создана программно. Изображения и шрифт включены в проект; внешние сервисы для работы лаборатории не нужны.</p>`};
+'Помощь':`<h3>Почему не работает?</h3><ul><li>Дисплей выключен: подключите питание и нажмите кнопку питания.</li><li>Колесо движется, таймер не запущен: проверьте вход «Старт», закрепите колесо и нажмите «ГОТОВ» до освобождения.</li><li>Таймер не остановился: проверьте подключение датчика. Повторные пересечения после нижнего разворота не завершают измерение первого спуска.</li><li>Датчик не перемещается: ослабьте его винт или откройте настройку датчика.</li><li>Смена колеса недоступна: сначала поднимите и закрепите текущее колесо.</li><li>Движение остановлено: снимите паузу. При больших потерях колесо останавливается естественно.</li></ul><p>«Общий вид» возвращает камеру, «Прибор крупно» приближает дисплей. Экономный режим ограничивает разрешение и частоту кадров до 30 в секунду.</p>`,
+'О программе':`<h3>Виртуальная лаборатория «Маятник Максвелла»</h3><p>Версия 1.0.13. Учебная модель для самостоятельных измерений и расчётов в тетради.</p><p><b>Создатели и учебное заведение:</b> сведения будут добавлены позднее.</p><h3>Источники</h3><p>«Механика и термодинамика», методическое пособие НГТУ, предоставленное пользователем: введение В3–В7, лабораторная работа №3 (маятник Обербека). Собственное описание проекта «Маятник Максвелла».</p><p><a href="https://www.3bscientific.com/us/maxwell-s-wheel-1000790-u8408305-3b-scientific,p_576_1993.html" target="_blank" rel="noopener">3B Scientific: принцип действия маятника Максвелла</a>. Собственная конструкция, не цифровая копия серийного прибора.</p><p>Портреты на стене: Джеймс Клерк Максвелл (изображение из предоставленного референса) и <a href="https://commons.wikimedia.org/wiki/File:GodfreyKneller-IsaacNewton-1689.jpg" target="_blank" rel="noopener">Исаак Ньютон, живописный портрет по Готфриду Кнеллеру, 1689</a>. Портрет Ньютона предоставлен Wikimedia Commons как общественное достояние.</p><p>Меловая надпись: шрифт Caveat, <a href="fonts/Caveat-OFL.txt">лицензия SIL OFL</a>. Графика: Three.js, MIT, <a href="vendor/LICENSE.txt">лицензия</a>. Геометрия создана программно. Изображения и шрифт включены в проект; внешние сервисы для работы лаборатории не нужны.</p>`};
 function openHelp(tab='Начало'){$('#dialog-title').textContent='Справочник';$('#help-nav').hidden=false;$('#help-nav').innerHTML=Object.keys(help).map(k=>`<button class="${k===tab?'selected':''}" data-help="${k}">${k}</button>`).join('');$('#dialog-content').innerHTML=help[tab];$$('[data-help]').forEach(b=>b.onclick=()=>openHelp(b.dataset.help));if(!$('#dialog').open)$('#dialog').showModal();}
-$('#help').onclick=()=>openHelp();$('#about').onclick=()=>openHelp('О программе');$('#passport-help').onclick=()=>openHelp('Паспорт');$('#close-dialog').onclick=()=>$('#dialog').close();
-$('#sensor-button').onclick=()=>{$('#dialog-title').textContent='Лазерный датчик';$('#help-nav').hidden=true;$('#dialog-content').innerHTML=`<p>Ползунок повторяет перемещение датчика по стойке. Ослабьте винт перед настройкой и закрепите датчик перед опытом.</p><button id="lock">${sensorLocked?'Ослабить винт':'Затянуть винт'}</button><div id="sensor-controls"><span>6 см</span><input aria-label="Положение датчика" id="height" type="range" min="60" max="610" step="1" value="${h*1000}" ${sensorLocked?'disabled':''}><span>61 см</span></div><p>Отсчёт: <b id="height-reading">${(h*100).toFixed(1)} см</b>. Цена деления — 1 мм.</p><p>На сцене датчик также можно перетаскивать мышкой. Для считывания шкалы нажмите на линейку.</p>`;$('#lock').onclick=()=>{setSensorLock(!sensorLocked);$('#height').disabled=sensorLocked;$('#lock').textContent=sensorLocked?'Ослабить винт':'Затянуть винт';};$('#height').oninput=e=>{setH(+e.target.value/1000);syncCables();$('#height-reading').textContent=(h*100).toFixed(1)+' см';};$('#dialog').showModal();};
-$('#graphs').onclick=()=>{$('#dialog-title').textContent='Движение и энергия';$('#help-nav').hidden=true;$('#dialog-content').innerHTML=`<p>Расчётные значения модели. Эти графики не заменяют измерения прибором и расчёты в тетради.</p><div class="chart-controls"><select id="graph-type"><option value="energy">Энергия</option><option value="x">Координата</option><option value="v">Скорость</option></select><button id="graph-pause">Пауза / продолжить</button></div><canvas id="chart"></canvas><div id="readouts" class="readouts"></div><p id="legend">Зелёный — потенциальная · охра — кинетическая · серый — полная</p><p>График показывает до 90 с последнего движения. Начало координаты x — верхнее положение, положительное направление — вниз. Ноль потенциальной энергии — внизу.</p>`;$('#graph-type').value=graphType;$('#graph-type').onchange=e=>{graphType=e.target.value;drawGraph();};$('#graph-pause').onclick=()=>$('#pause').click();$('#dialog').showModal();drawGraph();};
+$('#help').onclick=()=>openHelp();$('#about').onclick=()=>openHelp('О программе');$('#close-dialog').onclick=()=>$('#dialog').close();
+function openSensorSettings(){$('#dialog-title').textContent='Лазерный датчик';$('#help-nav').hidden=true;$('#dialog-content').innerHTML=`<p>Ползунок повторяет перемещение датчика по стойке. Ослабьте винт перед настройкой и закрепите датчик перед опытом.</p><button id="lock">${sensorLocked?'Ослабить винт':'Затянуть винт'}</button><div id="sensor-controls"><span>6 см</span><input aria-label="Положение датчика" id="height" type="range" min="60" max="610" step="1" value="${h*1000}" ${sensorLocked?'disabled':''}><span>61 см</span></div><p>Отсчёт: <b id="height-reading">${(h*100).toFixed(1)} см</b>. Цена деления — 1 мм.</p><p>На сцене датчик также можно перетаскивать мышкой. Для считывания шкалы нажмите на линейку.</p>`;$('#lock').onclick=()=>{setSensorLock(!sensorLocked);$('#height').disabled=sensorLocked;$('#lock').textContent=sensorLocked?'Ослабить винт':'Затянуть винт';};$('#height').oninput=e=>{setH(+e.target.value/1000);syncCables();$('#height-reading').textContent=(h*100).toFixed(1)+' см';};$('#dialog').showModal();}
+function openGraphs(){$('#dialog-title').textContent='Движение и энергия';$('#help-nav').hidden=true;$('#dialog-content').innerHTML=`<p>Расчётные значения модели. Эти графики не заменяют измерения прибором и расчёты в тетради.</p><div class="chart-controls"><select id="graph-type"><option value="energy">Энергия</option><option value="x">Координата</option><option value="v">Скорость</option></select><button id="graph-pause">Пауза / продолжить</button></div><canvas id="chart"></canvas><div id="readouts" class="readouts"></div><p id="legend">Зелёный — потенциальная · охра — кинетическая · серый — полная</p><p>График показывает до 90 с последнего движения. Начало координаты x — верхнее положение, положительное направление — вниз. Ноль потенциальной энергии — внизу.</p>`;$('#graph-type').value=graphType;$('#graph-type').onchange=e=>{graphType=e.target.value;drawGraph();};$('#graph-pause').onclick=togglePause;if(!$('#dialog').open)$('#dialog').showModal();drawGraph();}
+$('#assignment').onclick = () => {
+  const index = workSelect.selectedIndex;
+  $('#dialog-title').textContent = workSelect.selectedOptions[0].textContent;
+  $('#help-nav').hidden = true;
+  $('#dialog-content').innerHTML = `<p>${tasks[index]}</p><div class="assignment-actions"><button id="graphs">Графики</button><button id="loss" aria-pressed="${loss}">Потери: ${loss ? 'вкл.' : 'выкл.'}</button></div>`;
+  $('#graphs').onclick = openGraphs;
+  $('#loss').onclick = event => {
+    loss = !loss;
+    lift();
+    event.currentTarget.textContent = 'Потери: ' + (loss ? 'вкл.' : 'выкл.');
+    event.currentTarget.setAttribute('aria-pressed',String(loss));
+  };
+  $('#dialog').showModal();
+};
 function drawGraph(){const c=$('#chart');if(!c)return;const w=c.clientWidth||700;c.width=w*1.5;c.height=435;const ctx=c.getContext('2d');ctx.scale(1.5,1.5);const height=290,pad=48;ctx.clearRect(0,0,w,height);const series=graphType==='energy'?[{key:'ep',color:'#3f7962'},{key:'ek',color:'#b38d3d'},{key:'e',color:'#8a9186'}]:[{key:graphType,color:'#3f7962'}];const arr=samples.length?samples:[{t:0,x:motion.x,v:motion.v,ep:M*G*(L-motion.x),ek:0,e:M*G*L}];let lo=graphType==='v'?-.6:0,hi=graphType==='energy'?M*G*L*1.08:graphType==='x'?L:.6;const t0=Math.max(0,arr.at(-1).t-90),t1=Math.max(t0+5,arr.at(-1).t);ctx.font='10px "Golos Text", Arial';ctx.fillStyle='#758473';for(let i=0;i<=5;i++){let y=20+(height-pad-20)*i/5;ctx.strokeStyle='#dbe3d4';ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-15,y);ctx.stroke();ctx.fillText((hi-(hi-lo)*i/5).toFixed(2),5,y+3);ctx.fillText((t0+(t1-t0)*i/5).toFixed(1),pad+(w-pad-20)*i/5,height-20);}ctx.fillText(graphType==='energy'?'E, Дж':graphType==='x'?'x, м':'v, м/с',6,12);ctx.fillText('t, с',w-28,height-4);for(const s of series){ctx.strokeStyle=s.color;ctx.lineWidth=1.8;ctx.beginPath();let first=true;for(const p of arr){if(p.t<t0)continue;const x=pad+(p.t-t0)/(t1-t0)*(w-pad-20),y=20+(hi-p[s.key])/(hi-lo)*(height-pad-20);if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);}ctx.stroke();}$('#legend').textContent=graphType==='energy'?'Зелёный — потенциальная · охра — кинетическая · серый — полная':'Расчётная зависимость';$('#readouts').textContent=`t = ${motion.t.toFixed(2)} с    x = ${motion.x.toFixed(3)} м    v = ${motion.v.toFixed(3)} м/с    ω = ${(motion.winding*motion.v/R).toFixed(2)} рад/с`;}
 function animateMeterButtons(dt){
  const h=Math.min(dt,.05),ease=u=>u*u*(3-2*u);
@@ -1023,7 +1242,7 @@ function animateMeterButtons(dt){
   }
  }
 }
-let last=performance.now(),lastRender=0,lastSample=-1,lastUi=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,2);last=now;if(document.hidden)return;if(latchMotion==='opening'){latchPhase=Math.min(1,latchPhase+Math.min(dt,.05)*4);syncGeometry();if(latchPhase===1)beginFall();}else if(latchMotion==='closing'){latchPhase=Math.max(0,latchPhase-Math.min(dt,.05)*4);syncGeometry();if(latchPhase===0){latchMotion='locked';latched=true;readingState='Колесо закреплено · нажмите «Подготовка»';status('Колесо закреплено вверху.');update();}}if(running&&!paused&&(!drag||drag==='camera'||drag==='pan')){motion.advance(dt*slow,seg=>{if(!armed||!connected.sensor||!power||!connected.power||motion.bounces>0)return;const {first,center,last}=laserEvents(seg,h);if(entry===null&&first!==null)entry=first;if(meterMode===0&&center!==null){result=center;armed=false;readingState='Измерение завершено · время спуска';status('Запишите время в тетрадь. Колесо продолжает движение.');}if(meterMode===1&&entry!==null&&last!==null){result=last-entry;armed=false;readingState='Измерение завершено · прохождение луча';status('Запишите Δt. Скорость рассчитывается по d/Δt.');}});elapsed=motion.t;if(motion.stopped)running=false;syncGeometry();if(motion.t-lastSample>.05||motion.t<lastSample){const ek=.5*(M+wheels[wi].I/(R*R))*motion.v*motion.v,ep=M*G*(L-motion.x);samples.push({t:motion.t,x:motion.x,v:motion.v,ek,ep,e:ek+ep});if(samples.length>1800)samples.shift();lastSample=motion.t;}}
+let last=performance.now(),lastRender=0,lastSample=-1,lastUi=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,2);last=now;if(document.hidden)return;if(latchMotion==='opening'){latchPhase=Math.min(1,latchPhase+Math.min(dt,.05)*4);syncGeometry();if(latchPhase===1)beginFall();}else if(latchMotion==='closing'){latchPhase=Math.max(0,latchPhase-Math.min(dt,.05)*4);syncGeometry();if(latchPhase===0){latchMotion='locked';latched=true;readingState='Колесо закреплено · нажмите «ГОТОВ»';status('Колесо закреплено вверху.');update();}}if(running&&!paused&&(!drag||drag==='camera'||drag==='pan')){motion.advance(dt*slow,seg=>{if(!armed||!connected.sensor||!power||!connected.power||motion.bounces>0)return;const {first,center,last}=laserEvents(seg,h);if(entry===null&&first!==null)entry=first;if(meterMode===0&&center!==null){result=center;armed=false;readingState='Измерение завершено · время спуска';status('Запишите время в тетрадь. Колесо продолжает движение.');}if(meterMode===1&&entry!==null&&last!==null){result=last-entry;armed=false;readingState='Измерение завершено · прохождение луча';status('Запишите Δt. Скорость рассчитывается по d/Δt.');}});elapsed=motion.t;if(motion.stopped)running=false;syncGeometry();if(motion.t-lastSample>.05||motion.t<lastSample){const ek=.5*(M+wheels[wi].I/(R*R))*motion.v*motion.v,ep=M*G*(L-motion.x);samples.push({t:motion.t,x:motion.x,v:motion.v,ek,ep,e:ek+ep});if(samples.length>1800)samples.shift();lastSample=motion.t;}}
 animateMeterButtons(dt);
 updateReadyLegend(dt);
 updatePlugs(Math.min(dt,.05));if(now-lastUi>100){update();drawGraph();lastUi=now;}screwTravel+=(screwTarget-screwTravel)*(1-Math.exp(-Math.min(dt,.05)*11));for(const {sign,ear,bore} of clampEars){ear.position.x=sign*(.0046+.00185*screwTravel);bore.position.x=ear.position.x;}if(Math.abs(screwTravel-lastClampShape)>.012||Math.abs(screwTravel-screwTarget)<.001&&Math.abs(screwTravel-lastClampShape)>.001){collar.geometry.dispose();collar.geometry=clampGeometry(screwTravel);lastClampShape=screwTravel;}screwAssembly.position.x=.0012*screwTravel;screwAssembly.rotation.x=2*Math.PI*(.0012/threadPitch)*screwTravel;if(cameraFlight){const k=1-Math.exp(-Math.min(dt,.05)*9);target.lerp(cameraFlight.target,k);distance+=(cameraFlight.distance-distance)*k;az+=(cameraFlight.az-az)*k;el+=(cameraFlight.el-el)*k;if(target.distanceTo(cameraFlight.target)<.003&&Math.abs(distance-cameraFlight.distance)<.003&&Math.abs(az-cameraFlight.az)<.002&&Math.abs(el-cameraFlight.el)<.002){target.copy(cameraFlight.target);distance=cameraFlight.distance;az=cameraFlight.az;el=cameraFlight.el;cameraFlight=null;}}if(now-lastRender<(software?65:economy?32:16))return;lastRender=now;const elNode=$('#scene'),w=elNode.clientWidth,hh=elNode.clientHeight;if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.round(hh*renderer.getPixelRatio())){renderer.setSize(w,hh,false);camera.aspect=w/hh;camera.updateProjectionMatrix();}camera.position.set(target.x+Math.sin(az)*Math.cos(el)*distance,target.y+Math.sin(el)*distance,target.z+Math.cos(az)*Math.cos(el)*distance);camera.position.x=Math.max(-3.52,Math.min(3.52,camera.position.x));camera.position.y=Math.max(.3,Math.min(3.62,camera.position.y));camera.position.z=Math.max(-2.52,Math.min(4.52,camera.position.z));camera.lookAt(target);renderer.render(scene,camera);}
