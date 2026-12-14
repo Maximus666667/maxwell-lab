@@ -7,28 +7,28 @@
   <title>Маятник Максвелла — виртуальная лаборатория</title>
   <link rel="preload" href="fonts/golos-regular.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="fonts/plex-mono-regular.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css?v=1.0.22">
+  <link rel="stylesheet" href="style.css?v=1.0.30">
 </head>
 <body>
   <header class="lab-header">
     <h1>Маятник Максвелла</h1>
     <div class="lab-work">
       <select id="experiment" aria-label="Лабораторная работа"><option>01 · Момент инерции</option><option>02 · Сохранение энергии</option><option>03 · Равноускоренное движение</option><option>04 · Распределение массы</option><option>05 · Потери энергии</option></select>
-      <button id="assignment" type="button">Задание</button>
+      <button id="assignment" type="button">Методика</button>
     </div>
-    <nav class="lab-nav" aria-label="Навигация">
+    <nav class="lab-nav" aria-label="Инструменты лаборатории">
+      <button id="graphs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg>Графики</button>
+      <button id="help"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>Справочник</button>
       <details class="view-menu">
-        <summary>Вид</summary>
+        <summary aria-label="Настройки" title="Настройки">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2h4l.6 2.7 2.3 1.4 2.6-.8 2 3.4-2 2v2.6l2 2-2 3.4-2.6-.8-2.3 1.4L14 22h-4l-.6-2.7-2.3-1.4-2.6.8-2-3.4 2-2v-2.6l-2-2 2-3.4 2.6.8 2.3-1.4Z"/><circle cx="12" cy="12" r="3.3"/></svg>
+        </summary>
         <div class="view-options">
-          <button id="home">Общий вид</button>
-          <button id="closeup">Прибор крупно</button>
-          <button id="quality">Экономный режим</button>
-          <button id="pause">Пауза</button>
-          <button id="slow" aria-label="Скорость воспроизведения">1×</button>
+          <button id="home">Вернуть исходный ракурс<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg></button>
+          <button id="slow" role="switch" aria-checked="false">Замедленное движение</button>
+          <button id="pause" role="switch" aria-checked="false">Пауза моделирования</button>
         </div>
       </details>
-      <button id="help">Справочник</button>
-      <button id="about">О программе</button>
     </nav>
   </header>
   <main id="workspace">
@@ -38,10 +38,85 @@
       <p id="status" role="status" hidden></p>
     </section>
   </main>
+  <dialog id="sensor-dialog" aria-labelledby="sensor-title">
+    <div class="sensor-head">
+      <h2 id="sensor-title">Высота спуска</h2>
+      <button id="sensor-close" aria-label="Закрыть" title="Закрыть">×</button>
+    </div>
+    <div class="sensor-stepper">
+      <button id="height-minus" aria-label="Уменьшить на 1 мм">−1 мм</button>
+      <label><input id="height-reading" type="text" inputmode="decimal" autocomplete="off" aria-label="Высота спуска в сантиметрах" aria-describedby="height-note"> см</label>
+      <button id="height-plus" aria-label="Увеличить на 1 мм">+1 мм</button>
+    </div>
+    <div id="sensor-controls">
+      <span>6 см</span>
+      <input id="height" type="range" min="60" max="610" step="1" aria-label="Высота спуска в миллиметрах">
+      <span>61 см</span>
+    </div>
+    <div id="height-note" role="status"></div>
+    <div class="sensor-lock">
+      <span id="lock-state"></span>
+      <button id="lock"></button>
+    </div>
+  </dialog>
   <dialog id="dialog" aria-labelledby="dialog-title">
-    <div class="dialog-head"><h2 id="dialog-title">Справочник</h2><button id="close-dialog" aria-label="Закрыть окно">Закрыть</button></div>
-    <nav id="help-nav" aria-label="Разделы справочника"></nav>
-    <div id="dialog-content"></div>
+    <div class="dialog-head">
+      <h2 id="dialog-title">Движение и энергия</h2>
+      <button id="close-dialog" aria-label="Закрыть окно" title="Закрыть">×</button>
+    </div>
+    <div id="dialog-content">
+      <div class="chart-controls">
+        <div class="graph-types" role="group" aria-label="Величина на графике">
+          <button data-graph="energy">Энергия</button>
+          <button data-graph="x">Координата</button>
+          <button data-graph="v">Скорость</button>
+        </div>
+        <button id="graph-pause">Пауза</button>
+      </div>
+      <div class="graph-status"><span id="graph-state"></span><span id="graph-clock"></span></div>
+      <div id="graph-plot">
+        <canvas id="chart" tabindex="0" aria-describedby="graph-hint"></canvas>
+        <div id="graph-empty">Запустите маятник, чтобы увидеть график.</div>
+      </div>
+      <div id="legend"></div>
+      <div id="readouts" class="readouts"></div>
+      <div class="graph-inspector">
+        <div class="graph-zoom">
+          <button id="graph-out" aria-label="Уменьшить масштаб">−</button>
+          <button id="graph-in" aria-label="Увеличить масштаб">+</button>
+          <button id="graph-all">Весь график</button>
+        </div>
+        <button id="graph-live">К текущему моменту</button>
+      </div>
+      <div id="graph-hint"></div>
+      <details class="graph-notes">
+        <summary>Как читать график</summary>
+        <p>График сохраняется до следующего запуска маятника. Пауза останавливает модельное время. Выбор точки и изменение масштаба не прерывают опыт.</p>
+        <p>Щёлкните по графику или коснитесь его, чтобы закрепить точку. Стрелки ← и → перемещают её по отсчётам. Кнопка «К текущему моменту» снимает фиксацию и возвращает к последнему отсчёту.</p>
+        <p>Меняйте масштаб времени колёсиком мыши или кнопками − и +. Перетащите увеличенный график для прокрутки. Двойной щелчок возвращает весь график. Нажмите на название энергии в легенде, чтобы скрыть или показать кривую.</p>
+        <p>Графики построены по расчётным данным модели. Для отчёта используйте показания МЛ-01 и собственные расчёты.</p>
+        <p>Координата отсчитывается вниз от верхнего положения оси. При подъёме проекция скорости отрицательна. Нулевой уровень потенциальной энергии соответствует нижнему положению оси.</p>
+      </details>
+    </div>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <header class="help-header">
+      <h2 id="help-title">Справочник</h2>
+      <form method="dialog"><button autofocus>Закрыть</button></form>
+    </header>
+    <div class="help-layout">
+      <nav id="help-nav" aria-label="Разделы справочника"></nav>
+      <label class="help-picker" for="help-section-select">
+        <span>Раздел справочника</span>
+        <select id="help-section-select"></select>
+      </label>
+      <div id="help-reading" tabindex="0" role="region" aria-labelledby="help-section-title">
+        <article class="help-article">
+          <h2 id="help-section-title" aria-live="polite"></h2>
+          <div id="help-content"></div>
+        </article>
+      </div>
+    </div>
   </dialog>
   <div id="welcome-overlay" class="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-hint" tabindex="-1">
     <div class="welcome-card">
@@ -68,7 +143,7 @@
       <p id="welcome-hint" class="welcome-hint">Нажмите любую клавишу или кликните мышью для продолжения...</p>
     </div>
   </div>
-  <script type="module" src="interface.js?v=1.0.1"></script>
-  <script type="module" src="app.js?v=1.0.32"></script>
+  <script type="module" src="interface.js?v=1.0.2"></script>
+  <script type="module" src="app.js?v=1.0.43"></script>
 </body>
 </html>

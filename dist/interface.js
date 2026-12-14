@@ -1,6 +1,6 @@
 const viewMenu = document.querySelector('.view-menu');
 document.addEventListener('click', event => {
-  if (viewMenu.open && (!viewMenu.contains(event.target) || event.target.closest('.view-options button'))) {
+  if (viewMenu.open && (!viewMenu.contains(event.target) || event.target.closest('#home'))) {
     viewMenu.open = false;
   }
 });
